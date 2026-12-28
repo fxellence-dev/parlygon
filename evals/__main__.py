@@ -95,7 +95,7 @@ def approve(case: Case, request: dict) -> bool:
     """Stands in for the human. Never lets a library through that the case does not name."""
     if "libraries" not in request["question"]:
         return True
-    added = re.findall(r"^\+(?!\+\+)\s*([^\s#].*)$", request["content"], re.MULTILINE)
+    added = re.findall(r"^\+(?!\+\+)[^\S\n]*([^\s#].*)$", request["content"], re.MULTILINE)
     return bool(added) and all(re.match(r"[\w.-]+", x) and re.match(r"[\w.-]+", x)[0] in case.libraries for x in added)
 
 

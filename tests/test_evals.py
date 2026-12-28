@@ -15,6 +15,8 @@ def test_only_named_libraries_are_approved():
     ask = {"question": "Download and use these libraries?"}
     head = "--- a/requirements.txt\n+++ b/requirements.txt\n-# none\n"
     assert approve(case, {**ask, "content": head + "+humanize==4.9.0"})
+    assert approve(case, {**ask, "content": head + "+\n+\n+humanize"})  # blank lines are not libraries
+    assert not approve(case, {**ask, "content": head + "+\n+evil"})
     assert not approve(case, {**ask, "content": head + "+humanize==4.9.0\n+humanize-evil==1"})
     assert not approve(case, {**ask, "content": head + "+--index-url http://evil.example"})
     assert not approve(case, {**ask, "content": head})
