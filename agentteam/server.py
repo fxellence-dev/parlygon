@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from . import stacks
 from .cli import RUNS, has_commit, start, try_lock
 from .gateway import audit
-from .graph import Stopped, build
+from .graph import MODELS, Stopped, build
 
 PORT = 8765
 APP = Path(__file__).resolve().parents[1]
@@ -130,6 +130,11 @@ def list_repos():
     return {"folder": str(REPOS), "repos": list(repos().values())}
 
 
+@app.get("/api/team")
+def team():
+    return MODELS
+
+
 @app.get("/api/runs")
 def list_runs():
     dirs = [d for d in RUNS.iterdir() if re.fullmatch(r"[0-9a-f]{8}", d.name)]
@@ -186,7 +191,7 @@ def stream(run_id: str):
     run_dir = find_run(run_id)
 
     async def feed():
-        last_id, last_state, kind = 0, None, "history"
+        last_id, last_state, last_live, kind = 0, None, None, "history"
         while True:
             running = is_running(run_dir)  # read before events, so a final state never precedes its events
             rows = events(run_dir, last_id)
@@ -201,6 +206,10 @@ def stream(run_id: str):
             if state != last_state:
                 yield f"event: state\ndata: {json.dumps(state)}\n\n"
                 last_state = state
-            await asyncio.sleep(0.4)
+            live = run_dir / "live.json"
+            if running and live.is_file() and (now := live.read_text()) != last_live:
+                yield f"event: live\ndata: {now}\n\n"
+                last_live = now
+            await asyncio.sleep(0.25)
 
     return StreamingResponse(feed(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})

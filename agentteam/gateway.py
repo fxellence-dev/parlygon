@@ -26,6 +26,7 @@ PROTECTED = (
 )  # fmt: skip
 PROTECTED_DIRS = {".git", ".github", ".mvn"}
 MAX_FILE = 100_000
+MAX_OVERVIEW = 30_000  # characters, about a quarter of the models' context
 READ_ONLY = {"list_files", "read_file", "search"}
 ROLE_TOOLS = {
     "planner": READ_ONLY,
@@ -51,7 +52,8 @@ def audit(db: Path, run_id: str, actor: str, event: str, detail: str) -> None:
             "INSERT INTO audit VALUES (?,?,?,?,?)", (datetime.now(UTC).isoformat(), run_id, actor, event, detail)
         )
     conn.close()
-    print(f"  [{actor}] {event}: {' '.join(detail.split())[:120]}", file=sys.stderr)
+    if event not in ("result", "stats"):  # for the app; too noisy in a terminal
+        print(f"  [{actor}] {event}: {' '.join(detail.split())[:120]}", file=sys.stderr)
 
 
 class Gateway:
@@ -110,6 +112,14 @@ class Gateway:
         """List every file in the repo."""
         names = [rel for _, rel in self._files()]
         return "\n".join(names[:1000]) + ("\n(more files not shown)" if len(names) > 1000 else "")
+
+    def overview(self) -> tuple[str, list[str]]:
+        """All files at once if the repo is small, else only their names. Saves a model call per file."""
+        files = list(self._files())
+        if sum(p.stat().st_size for p, _ in files) > MAX_OVERVIEW:
+            return f"Files in the repo:\n{self.list_files()}", []
+        text = "\n\n".join(f"--- {rel}\n{p.read_text(errors='replace')}" for p, rel in files)
+        return SECRET.sub("[REDACTED]", f"All files in the repo, no need to read them again:\n{text}"), [r for _, r in files]
 
     def read_file(self, path: str, start_line: int = 1) -> str:
         """Read up to 400 lines of a file, starting at start_line. path is relative to the repo root."""
@@ -172,4 +182,5 @@ class Gateway:
             self.log(self.role, "tool_error", f"{e} | {shown}")
             return f"ERROR: {e}"
         self.log(self.role, "tool", shown)
+        self.log(self.role, "result", result)
         return SECRET.sub("[REDACTED]", result)

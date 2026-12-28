@@ -41,6 +41,7 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
 .agent:hover { filter: none; }
 .agent svg { display: block; width: 100%; overflow: visible; }
 .agent b { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; text-align: center; }
+.agent small { display: block; margin: 0 -24px; font-size: 11.5px; line-height: 1.2; text-align: center; color: var(--soft); }
 .agent.active { z-index: 4; }
 .body { transform-origin: 60px 126px; animation: breathe 4s ease-in-out infinite; animation-delay: var(--delay); }
 .pupils { transform: translate(var(--lx, 0), var(--ly, 0)); transition: transform .18s ease-out; }
@@ -84,8 +85,16 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
 #before { margin: 0 24px 8px; padding: 8px 16px; border-radius: 16px; background: #dae6e8; font-size: 13px; color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #bubble { background: var(--paper); border-radius: 26px; padding: 18px 22px; }
-#bubble h2 { margin: 0 0 4px; font-size: 13px; font-weight: 700; }
-#text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 26vh; }
+#head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; font-size: 13px; color: var(--soft); }
+#head h2 { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+#clock { margin-left: auto; font-variant-numeric: tabular-nums; }
+#doing { margin: 0 0 8px; font-size: 18px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
+#trail { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 10px; padding: 0; font-size: 12.5px; }
+#trail li { padding: 3px 10px; border-radius: 99px; background: #dae6e8; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#trail li.bad { background: #e5432d26; }
+#next { margin: 12px 0 0; font-size: 12.5px; color: var(--soft); }
+#text.thought { color: var(--soft); font-style: italic; }
+#text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 21vh; }
 #text.code { font: 12.5px/1.5 var(--code); }
 .deciding #talk { width: min(66%, 860px); }
 .deciding #text { max-height: 40vh; }
@@ -120,7 +129,7 @@ aside select { margin: 16px 16px 8px; padding: 10px 12px; border: 1px solid var(
   body { grid-template-columns: minmax(0, 1fr); height: auto; overflow: auto; }
   main { height: 100dvh; } aside { height: 70dvh; }
   header { flex-wrap: wrap; padding: 14px 16px 0; gap: 8px; } #steps { margin: 0; flex-wrap: wrap; gap: 2px; } #steps li { padding: 4px 8px; font-size: 12px; }
-  #stage { --size: clamp(48px, 13vw, 80px); } .agent b { font-size: 11px; }
+  #stage { --size: clamp(48px, 13vw, 80px); } .agent b { font-size: 11px; } .agent small { display: none; }
   #talk, .deciding #talk { width: 66%; } #bubble { padding: 14px; } .deciding #talk { width: 92%; z-index: 5; }
   footer { padding: 0 12px 12px; } form { flex-wrap: wrap; } form textarea { flex-basis: 100%; order: -1; } #bar { flex-wrap: wrap; } #status { flex-basis: 100%; }
 }
@@ -138,8 +147,11 @@ aside select { margin: 16px 16px 8px; padding: 10px 12px; border: 1px solid var(
     <div id="talk">
       <div id="before" hidden></div>
       <div id="bubble">
-        <h2 id="who"></h2>
+        <div id="head"><h2 id="who"></h2><span id="model"></span><span id="clock"></span></div>
+        <p id="doing" hidden></p>
+        <ul id="trail" aria-label="Steps so far" hidden></ul>
         <div id="text" tabindex="0"></div>
+        <p id="next" hidden></p>
         <div id="choice" hidden><button class="go" id="yes">Approve</button><button id="no">Reject and stop</button></div>
       </div>
     </div>
@@ -208,7 +220,7 @@ for (const [id, a] of Object.entries(CAST)) {
     <g class="hand l"><circle cx="16" cy="104" r="11" fill="${a.color}" stroke="#b9d3d8" stroke-width="4"/></g>
     <g class="hand r"><circle cx="104" cy="104" r="11" fill="${a.color}" stroke="#b9d3d8" stroke-width="4"/></g></g>
     <g class="dots" fill="#14242b"><circle cx="46" cy="2" r="4.5"/><circle cx="60" cy="2" r="4.5"/><circle cx="74" cy="2" r="4.5"/></g></svg>`;
-  el.append(make("b", "", a.name));
+  el.append(make("b", "", a.name), a.label = make("small"));
   el.onclick = () => { if (!run) { speak(id, a.hello); mood(id, "talking"); lookAt(id); } };
   $("stage").append(el);
   seat(id);
@@ -254,13 +266,15 @@ addEventListener("pointermove", e => { pointer = [e.clientX, e.clientY]; if (!fo
 
 /* ---------- the shared speech bubble, its tail points at the speaker ---------- */
 let speaker = null, reveal = 0;
-function speak(id, text, { code = false, keep = false, title } = {}) {
+function speak(id, text, { code = false, keep = false, title, working = false } = {}) {
+  if (!working) card();
   if (!keep && speaker && speaker !== id && $("text").textContent && run) {
-    $("before").textContent = `${speaker === "human" ? "You" : CAST[speaker]?.name || "Team"}: ${$("text").textContent.replace(/\s+/g, " ").slice(0, 160)}`;
+    $("before").textContent = `${$("who").textContent}: ${$("text").textContent.replace(/\s+/g, " ").slice(0, 160)}`;
     $("before").hidden = false;
   }
   speaker = id;
   $("who").textContent = title || CAST[id]?.name || "Team";
+  $("model").textContent = working ? CAST[id]?.model || "" : "";
   $("text").className = code ? "code" : "";
   clearInterval(reveal);
   if (calm || code || text.length > 1200) $("text").textContent = text;
@@ -301,7 +315,7 @@ function describe(e) {
   if (e.actor === "human" && e.event !== "task") return d === "approved" ? `Approved the ${e.event}` : `Rejected the ${e.event}`;
   return d;
 }
-const silent = e => e.event === "start" || (e.event === "model" && /^\d+ tool call\(s\)$/.test(e.detail));
+const silent = e => ["start", "result", "stats"].includes(e.event) || (e.event === "model" && /^\d+ tool call\(s\)$/.test(e.detail));
 function step(id) {
   const at = STEPS.findIndex(([who]) => who.split(" ").includes(id));
   if (at >= 0) markSteps(at);
@@ -318,6 +332,62 @@ function activate(id) {
 }
 const everyone = (name, mouth) => Object.keys(CAST).forEach(id => mood(id, name, mouth));
 
+/* ---------- the card in the centre: who, doing what, steps so far, live words, what comes next ---------- */
+const TURN = {
+  planner: n => n > 1 ? ["Reworking the plan after the Challenger's objections", "Next: you approve or reject the plan"]
+    : ["Studying the task and the code, then writing a plan", "Next: the Challenger looks for holes in it"],
+  challenger: () => ["Testing the plan with real numbers, looking for holes", "Next: the Planner answers, then you decide"],
+  librarian: () => ["Adding the library the plan needs", "Next: you approve the download"],
+  tester: n => [n > 1 ? "Rewriting the tests the Checker sent back" : "Writing tests that describe what the new code must do", "Next: the Checker recomputes every expected value"],
+  checker: () => ["Recomputing every expected value in the new tests", "Next: the Coder starts, or the tests go back"],
+  coder: n => [n > 1 ? "Fixing what the test run found" : "Writing the code that makes the tests pass", "Next: the full test suite, then the Reviewer"],
+  reviewer: () => ["Reading the finished change, looking for problems", "Next: you approve or reject the change"],
+};
+let turns = {}, live = null, liveMood = "", tokens = 0;
+function card(doing = "", next = "") {
+  $("doing").textContent = doing; $("doing").hidden = !doing;
+  $("next").textContent = next; $("next").hidden = !next;
+  if (!doing) { $("trail").replaceChildren(); $("trail").hidden = true; $("clock").textContent = ""; $("model").textContent = ""; }
+}
+function startTurn(e) {
+  const id = e.actor, n = turns[id] = (turns[id] || 0) + 1, [doing, next] = TURN[id](n);
+  let files = []; try { files = JSON.parse(e.detail).files; } catch { /* runs from before this was recorded */ }
+  tokens = 0; liveMood = "";
+  $("trail").replaceChildren(); $("trail").hidden = true;
+  speak(id, files.length ? `I have the whole project in front of me:\n${files.join("\n")}` : "", { working: true });
+  card(doing, next);
+  if (files.length) trail(`Got all ${files.length} project files`);
+}
+function trail(text, bad) {
+  $("trail").append(make("li", bad ? "bad" : "", text)); $("trail").hidden = false;
+  while ($("trail").children.length > 5) $("trail").firstChild.remove();
+}
+/* Shows this second's state. It only takes over once every recorded event has been acted out. */
+function renderLive() {
+  if (!live || playing || state?.status !== "running") return;
+  const seconds = Math.max(0, Math.round(Date.now() / 1000 - live.since)), id = live.actor;
+  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  if (live.phase === "testing") {
+    $("clock").textContent = clock; $("doing").hidden = false;
+    $("doing").textContent = "Running the whole test suite in the sandbox"; $("status").textContent = `Tests are running, ${clock}`;
+    return;
+  }
+  if (id !== active) return;
+  $("clock").textContent = clock + (tokens ? ` · ${tokens.toLocaleString()} tokens so far` : "");
+  const name = CAST[id].name, base = TURN[id](turns[id] || 1)[0];
+  $("doing").hidden = false;
+  $("doing").textContent = live.phase === "waiting" && seconds > 20 ? "Waiting for the model. It may be loading, or busy with another run" : base;
+  $("status").textContent = { waiting: `${name} is taking it in`, thinking: `${name} is thinking it through`, speaking: `${name} is talking`, working: `${name} is preparing the next step` }[live.phase];
+  const wanted = live.phase === "speaking" ? "talking" : "thinking";
+  if (wanted !== liveMood) mood(id, liveMood = wanted);
+  if (live.text) {
+    clearInterval(reveal);
+    $("text").className = live.phase === "thinking" ? "thought" : "";
+    $("text").textContent = live.text; $("text").scrollTop = $("text").scrollHeight;
+  }
+}
+setInterval(renderLive, 500);
+
 /* Acts one event out and returns how long to stay on it, in ms. */
 function act(e) {
   const id = e.actor, text = describe(e);
@@ -326,32 +396,42 @@ function act(e) {
     if (expected) { mood("tester", "happy"); speak("tester", "The new tests fail, as they should: the feature doesn't exist yet."); return 2400; }
     everyone(ok ? "happy" : "sad");
     speak(CAST[active] ? active : "human", ok ? text : `${text}.\n${e.detail.split("\n").slice(1).join("\n").trim().slice(-400)}`, { title: "Test run" });
-    return ok ? 2200 : 2600;
+    return ok ? 1300 : 2600;
   }
   if (id === "system") {
     everyone(e.event === "error" ? "sad" : e.event === "apply" ? "happy" : "");
     if (e.event === "apply") markSteps(5);
     speaker = null; speak(null, text);
-    return 2200;
+    return 1100;
   }
   if (!CAST[id]) return 0;
   if (active && !CAST[active]?.el.classList.contains("active")) active = null;
   Object.keys(CAST).forEach(other => { if (other !== id && !(active === other)) mood(other); });
   activate(id);
-  if (e.event === "start") { mood(id, "thinking"); return 900; }
+  if (e.event === "start") { startTurn(e); mood(id, "thinking"); return 1200; }
+  if (e.event === "stats") { try { tokens += JSON.parse(e.detail).tokens; } catch { /* cut off */ } return 0; }
+  if (e.event === "result") {  // the real content the agent is looking at
+    if (/^wrote /.test(e.detail)) return 0;
+    clearInterval(reveal); $("text").className = "code"; $("text").textContent = e.detail; $("text").scrollTop = 0;
+    return 1600;
+  }
   if (silent(e)) return 0;
   if (e.event === "model") {
     const objects = id === "challenger" ? !/^no objections/i.test(e.detail.trim()) : id === "checker" && /VERDICT: WRONG/i.test(e.detail);
     mood(id, objects ? "talking arguing" : "talking");
     if (PARTNER[id]) { lookAt(id); mood(PARTNER[id], objects ? "sad" : "", objects ? "frown" : "smile"); }
-    speak(id, text);
+    if ($("text").textContent !== text) speak(id, text, { working: true });
+    $("text").className = "";
+    if (live?.actor === id && live.phase === "speaking") return 900;  // people already watched it being written
     return Math.min(7000, 1600 + text.length * 14);
   }
   if (id === "human") { mood(id, "talking"); speak(id, text); return 2000; }
-  if (e.event === "blocked") { mood(id, "blocked"); speak(id, text); return 2000; }
+  liveMood = "";
+  trail(text, e.event !== "tool");
+  if (e.event === "blocked") { mood(id, "blocked"); speak(id, text, { working: true }); return 2000; }
   mood(id, "working");
   const args = toolArgs(e.detail), code = args.content || args.new;
-  speak(id, code || text, { code: !!code, title: code ? `${CAST[id].name}: ${text}` : undefined });
+  speak(id, code || text, { code: !!code, working: true });
   return code ? 3200 : 900;
 }
 
@@ -379,19 +459,20 @@ function next() {
   const item = queue.shift();
   playing = !!item;
   $("skip").hidden = queue.length < 6;
-  if (!item) return;
+  if (!item) return renderLive();
   let wait = 0;
   if (item.state) settle(item.state); else wait = act(item);
-  timer = setTimeout(next, calm ? Math.min(wait, 700) : queue.length > 12 ? wait * .6 : wait);
+  timer = setTimeout(next, calm ? Math.min(wait, 700) : queue.length > 2 ? wait * .55 : wait);  // hurry when behind
 }
 function clearQueue() { clearTimeout(timer); queue = []; playing = false; $("skip").hidden = true; }
 function skip() {  // jump to the latest moment
   const events = queue.filter(i => !i.state);
   clearQueue();
   const lastSpoken = events.findLast(e => !silent(e));
-  if (lastSpoken) act(lastSpoken);
-  const latest = events.at(-1);
-  if (latest?.event === "start") act(latest);
+  const from = events.findLastIndex(e => e.event === "start");
+  turns = {}; events.slice(0, Math.max(0, from)).forEach(e => { if (e.event === "start") turns[e.actor] = (turns[e.actor] || 0) + 1; });
+  if (from >= 0) act(events[from]);  // sets the scene for the turn in progress
+  if (lastSpoken && events.indexOf(lastSpoken) > from) act(lastSpoken);
   if (state) settle(state);
 }
 function settle(s) {
@@ -400,7 +481,7 @@ function settle(s) {
   $("resume").hidden = s.status !== "paused";
   $("stop").hidden = s.status !== "running"; $("stop").disabled = false;
   $("yes").disabled = $("no").disabled = $("resume").disabled = false;
-  if (s.status === "running") { $("status").textContent = "The team is working"; if (active && CAST[active] && !queue.length) mood(active, "thinking"); return; }
+  if (s.status === "running") { $("status").textContent = "The team is working"; return; }
   if (active && CAST[active]) { CAST[active].el.classList.remove("active"); seat(active); }
   active = null;
   if (s.status === "waiting") {
@@ -459,11 +540,13 @@ function open(id) {
     else { queue = [...past]; const s = state; state = null; skip(); state = s; }
   });
   source.addEventListener("events", m => { const rows = JSON.parse(m.data); past.push(...rows); rows.forEach(record); enqueue(rows); });
+  source.addEventListener("live", m => { live = JSON.parse(m.data); renderLive(); });
   source.addEventListener("state", m => { state = JSON.parse(m.data); fail(); loadRuns().catch(e => fail(e.message)); enqueue([{ state }]); });
   source.onerror = () => { if (source.readyState === 2) fail("This run could not be opened."); else fail("Connection lost, trying again. Is the server still running?"); };
 }
 function home() {
   source?.close(); source = null; clearQueue(); clearInterval(reveal); fail();
+  turns = {}; live = null; card();
   run = null; state = null; past = []; active = null; speaker = null; focus = null;
   history.replaceState(null, "", location.pathname);
   $("stage").classList.remove("deciding"); $("choice").hidden = $("before").hidden = $("bar").hidden = $("resume").hidden = $("stop").hidden = true; $("form").hidden = false;
@@ -489,7 +572,7 @@ $("stop").onclick = async () => {
 $("skip").onclick = skip;
 $("new").onclick = home;
 $("replay").onclick = () => {
-  clearQueue(); active = null; $("before").hidden = true; $("stage").classList.remove("deciding"); $("choice").hidden = true;
+  clearQueue(); turns = {}; card(); active = null; $("before").hidden = true; $("stage").classList.remove("deciding"); $("choice").hidden = true;
   Object.keys(CAST).forEach(id => { mood(id); CAST[id].el.classList.remove("active"); seat(id); }); markSteps(-1);
   $("status").textContent = "Replaying"; enqueue([...past, ...(state ? [{ state }] : [])]);
 };
@@ -511,6 +594,7 @@ $("form").onsubmit = async e => {
     $("repo").replaceChildren(...repos.map(r => new Option(`${r.name} (${r.stack})`, r.name)));
     if (!repos.length) { $("start").disabled = true; fail(`No Python or Java git repos with at least one commit found in ${folder}.`); }
     await loadRuns();
+    for (const [id, model] of Object.entries(await api("/api/team"))) CAST[id].label.textContent = CAST[id].model = model;
   } catch (e) { fail(e.message); }
   if (wanted) open(wanted);
 })();

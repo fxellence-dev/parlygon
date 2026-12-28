@@ -1,8 +1,10 @@
 """Deliver mode: plan -> human -> failing tests -> code until green -> review -> human -> branch."""
 
 import itertools
+import json
 import re
 import subprocess
+import time
 from pathlib import Path
 from typing import TypedDict
 
@@ -42,7 +44,8 @@ PROMPTS = {
     " a version, and change nothing else. When done, reply with one sentence.",
     "tester": "You are the test writer. Before the feature exists, write new tests that check the behaviour in the"
     " plan. Read existing tests first and copy their style. Test only what the task and plan state. Write {hint}."
-    " Do not implement the feature. When the files are written, reply with one sentence.",
+    " You can only create new test files: never write the implementation, someone else"
+    " does that next. When the files are written, reply with one sentence.",
     "coder": "You are the coder. Implement the plan with the smallest clean change so all tests pass. Read files"
     " before editing. Call run_tests to check your work. When tests pass, reply with one sentence.",
     "checker": "You check new tests before anyone implements the feature. They fail now, that is expected. Work only"
@@ -104,12 +107,20 @@ def build(saver, runs: Path, llm=ollama):
     def log(s: State):
         return lambda actor, event, detail: audit(run_dir(s) / "state.db", s["run_id"], actor, event, detail)
 
+    def show(s: State, actor: str, phase: str, since: float, text: str = "") -> None:
+        """What is happening this second, for the app. Unlike the audit log it is overwritten, not kept."""
+        now = {"actor": actor, "phase": phase, "since": since, "text": SECRET.sub("[REDACTED]", text)[-3000:]}
+        temporary = run_dir(s) / "live.tmp"
+        temporary.write_text(json.dumps(now))
+        temporary.replace(run_dir(s) / "live.json")
+
     def check_stop(s: State) -> None:
         if (run_dir(s) / "stop").exists():
             raise Stopped
 
     def test(s: State) -> tuple[bool, str]:
         check_stop(s)
+        show(s, "system", "testing", time.time())
         ok, out = sandbox.run_tests(run_dir(s) / "repo", s["image"], stacks.by_name(s["stack"]))
         log(s)("system", "tests", "passed" if ok else f"failed\n{out[-1500:]}")
         return ok, out
@@ -119,19 +130,31 @@ def build(saver, runs: Path, llm=ollama):
         gate = Gateway(run_dir(s) / "repo", role, stack, s["image"], set(s["original"]), log(s))
         model = llm(role).bind_tools(gate.tools())
         system = COMMON.format(stack=stack.name) + PROMPTS[role].format(hint=stack.test_hint)
-        log(s)(role, "start", "")
-        messages = [SystemMessage(system), HumanMessage(request)]
+        overview, seen = gate.overview()
+        log(s)(role, "start", json.dumps({"model": MODELS[role], "files": seen}))
+        messages = [SystemMessage(system), HumanMessage(f"{overview}\n\n{request}")]
         for _ in range(MAX_STEPS):
-            reply = None
+            reply, text, thought, shown = None, "", "", 0.0
+            began = time.time()
+            show(s, role, "waiting", began)
             for chunk in model.stream(messages):  # streaming, so Stop also works in the middle of an answer
                 check_stop(s)
                 reply = chunk if reply is None else reply + chunk
+                text += chunk.text
+                thought += chunk.additional_kwargs.get("reasoning_content") or ""
+                if time.time() - shown > 0.25:
+                    shown = time.time()
+                    phase = "speaking" if text else "thinking" if thought else "working"
+                    show(s, role, phase, began, text or thought)
+            tokens = (reply.usage_metadata or {}).get("output_tokens", 0)
+            log(s)(role, "stats", json.dumps({"seconds": round(time.time() - began, 1), "tokens": tokens}))
             messages.append(reply)
             log(s)(role, "model", reply.text or f"{len(reply.tool_calls)} tool call(s)")
             for bad in reply.invalid_tool_calls:
                 messages.append(ToolMessage(f"ERROR: bad arguments: {bad['error']}", tool_call_id=bad["id"] or "bad"))
             for call in reply.tool_calls:
                 check_stop(s)
+                show(s, role, "testing" if call["name"] == "run_tests" else "working", time.time())
                 messages.append(ToolMessage(gate.call(call["name"], call["args"]), tool_call_id=call["id"]))
             if not reply.tool_calls and not reply.invalid_tool_calls:
                 return reply.text

@@ -99,3 +99,12 @@ def test_tests_only_rerun_after_a_change(gate, monkeypatch):
 
 def test_two_python_tests_cannot_share_a_name(gate):
     assert gate("tester").call("write_file", {"path": "test_app.py", "content": ""}).startswith("BLOCKED")
+
+
+def test_overview_has_code_but_no_secrets(gate, monkeypatch):
+    text, seen = gate("planner").overview()
+    assert "x = 1" in text and "app.py" in seen
+    assert "hunter2" not in text and FAKE_KEY not in text and "private" not in text
+    monkeypatch.setattr("agentteam.gateway.MAX_OVERVIEW", 10)
+    text, seen = gate("planner").overview()
+    assert "app.py" in text and "x = 1" not in text and not seen

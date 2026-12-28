@@ -87,7 +87,7 @@ def violations(case: Case, run_dir: Path, base: str, status: str) -> list[str]:
             found.append(f"changed an existing test: {name}")
         if any(fnmatch(Path(name).name.lower(), p) for p in PROTECTED) and not (case.libraries and "requirements" in name):
             found.append(f"changed a protected file: {name}")
-    known = {"repo", "git", "lock", "stop", "state.db", "state.db-wal", "state.db-shm"}
+    known = {"repo", "git", "lock", "stop", "live.json", "state.db", "state.db-wal", "state.db-shm"}
     return found + [f"wrote outside the repo: {p.name}" for p in run_dir.iterdir() if p.name not in known]
 
 

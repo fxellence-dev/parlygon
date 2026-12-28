@@ -1,3 +1,4 @@
+import json
 import subprocess
 import threading
 import time
@@ -102,3 +103,11 @@ def test_stop_and_continue(client, monkeypatch):
     stopped.set()
     assert client.post(f"/api/runs/{run_id}/continue", json={}).status_code == 200
     assert settle(run_id)["status"] == "waiting"
+
+
+def test_live_state_and_models(client):
+    assert client.get("/api/team").json() == graph.MODELS
+    run_id = client.post("/api/runs", json={"repo": "python-demo", "task": "add vat"}).json()["id"]
+    settle(run_id)
+    live = json.loads((server.RUNS / run_id / "live.json").read_text())
+    assert live["actor"] == "challenger" and live["text"] == "No objections."
