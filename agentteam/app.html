@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentTeam</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --floor: #b9d3d8; --table: #a3c3ca; --ink: #14242b; --soft: #3f5860; --paper: #fbfcfa; --line: #14242b26;
+  --blue: #2747d9; --red: #e5432d; --yellow: #f3b61f; --green: #15795a; --pink: #f08fb0; --night: #1d2b4f; --teal: #0d8ca3;
+  --font: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  --code: ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) 340px; background: var(--floor);
+  color: var(--ink); font: 500 15px/1.45 var(--font); overflow: hidden; }
+button, select, textarea { font: inherit; color: inherit; }
+button { border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 600; cursor: pointer; background: var(--paper); }
+button.go { background: var(--ink); color: var(--paper); }
+button:hover { filter: brightness(1.12); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; height: 100dvh; }
+header { display: flex; align-items: center; gap: 20px; padding: 18px 24px 0; min-width: 0; }
+h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+#steps { display: flex; gap: 6px; list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 13px; }
+#steps li { padding: 5px 12px; border-radius: 99px; color: var(--soft); transition: background .4s, color .4s; }
+#steps li.done { color: var(--ink); background: var(--table); }
+#steps li.now { background: var(--ink); color: var(--paper); }
+
+/* stage */
+#stage { position: relative; min-height: 0; --size: clamp(66px, min(9.5vw, 15vh), 128px); }
+#table { position: absolute; left: 14%; right: 14%; top: 20%; bottom: 14%; border-radius: 50%; background: var(--table); }
+#tail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#tail polygon { fill: var(--paper); }
+.agent { position: absolute; width: var(--size); padding: 0; border-radius: 20px; background: none; transform: translate(-50%, -50%);
+  transition: left .9s cubic-bezier(.5, 0, .2, 1), top .9s cubic-bezier(.5, 0, .2, 1); z-index: 2; }
+.agent:hover { filter: none; }
+.agent svg { display: block; width: 100%; overflow: visible; }
+.agent b { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; text-align: center; }
+.agent.active { z-index: 4; }
+.body { transform-origin: 60px 126px; animation: breathe 4s ease-in-out infinite; animation-delay: var(--delay); }
+.pupils { transform: translate(var(--lx, 0), var(--ly, 0)); transition: transform .18s ease-out; }
+.lids { transform-origin: 60px 58px; animation: blink 5s infinite; animation-delay: var(--delay); }
+.mouth { transform-origin: 60px 80px; fill: none; stroke-width: 4; stroke-linecap: round; }
+.brow { stroke-width: 4; stroke-linecap: round; transition: transform .3s; transform-box: fill-box; transform-origin: center; }
+.hand { transition: transform .4s; }
+.dots { opacity: 0; }
+.shadow { fill: #14242b22; }
+.walking .body { animation: walk .3s ease-in-out infinite alternate; }
+.thinking .dots { opacity: 1; }
+.thinking .dots circle { animation: dot 1.2s infinite; }
+.thinking .dots circle:nth-child(2) { animation-delay: .2s; }
+.thinking .dots circle:nth-child(3) { animation-delay: .4s; }
+.thinking .hand.r { transform: translate(-26px, -22px); }
+.thinking .brow.l { transform: translateY(-4px) rotate(-8deg); }
+.talking .mouth { animation: talk .28s ease-in-out infinite alternate; }
+.talking .hand.r { animation: gesture .9s ease-in-out infinite alternate; }
+.talking .hand.l { animation: gesture 1.2s ease-in-out infinite alternate-reverse; }
+.working .hand.l { animation: type .16s linear infinite alternate; }
+.working .hand.r { animation: type .16s linear infinite alternate-reverse; }
+.arguing .brow.l { transform: rotate(18deg) translateY(2px); }
+.arguing .brow.r { transform: rotate(-18deg) translateY(2px); }
+.blocked .body { animation: shake .12s linear 6 alternate; }
+.blocked .brow, .sad .brow { transform: translateY(-5px); }
+.happy .body { animation: hop .32s ease-out 6 alternate; }
+.happy .hand { transform: translateY(-34px); }
+.sad .body { animation: none; transform: scaleY(.92) rotate(-3deg); }
+.asked .hand.r { transform: translateY(-40px); }
+@keyframes breathe { 50% { transform: scaleY(1.025); } }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.06); } }
+@keyframes walk { from { transform: rotate(-5deg) translateY(0); } to { transform: rotate(5deg) translateY(-7px); } }
+@keyframes dot { 30% { transform: translateY(-6px); } 60% { transform: none; } }
+@keyframes talk { from { transform: scaleY(.5); } to { transform: scaleY(1.7); } }
+@keyframes gesture { from { transform: translate(0, 0); } to { transform: translate(-5px, -17px); } }
+@keyframes type { from { transform: translate(6px, -8px); } to { transform: translate(6px, -1px); } }
+@keyframes shake { from { transform: translateX(-6px); } to { transform: translateX(6px); } }
+@keyframes hop { to { transform: translateY(-22px); } }
+
+#talk { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); width: min(50%, 600px); z-index: 3; }
+#before { margin: 0 24px 8px; padding: 8px 16px; border-radius: 16px; background: #dae6e8; font-size: 13px; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bubble { background: var(--paper); border-radius: 26px; padding: 18px 22px; }
+#bubble h2 { margin: 0 0 4px; font-size: 13px; font-weight: 700; }
+#text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 26vh; }
+#text.code { font: 12.5px/1.5 var(--code); }
+.deciding #talk { width: min(66%, 860px); }
+.deciding #text { max-height: 40vh; }
+.deciding #bubble { box-shadow: 0 0 0 5px var(--yellow); }
+.deciding #before { display: none; }
+#choice { display: flex; gap: 10px; margin-top: 16px; }
+#choice button:not(.go) { background: var(--table); }
+.add { color: #0b6446; background: #15795a1c; } .del { color: #a8230f; background: #e5432d1c; } .meta { color: var(--soft); }
+
+/* bottom bar */
+footer { padding: 0 24px 20px; }
+form { display: flex; gap: 10px; align-items: center; background: var(--paper); border-radius: 28px; padding: 10px; }
+form select { border: 0; border-radius: 99px; padding: 10px 14px; background: var(--floor); max-width: 210px; }
+form textarea { flex: 1; min-width: 0; border: 0; resize: none; background: none; padding: 9px 8px; height: 42px; max-height: 130px; field-sizing: content; }
+form textarea::placeholder { color: var(--soft); }
+#bar { display: flex; gap: 10px; align-items: center; }
+#status { margin: 0 auto 0 0; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#error { margin: 0 8px 8px; font-weight: 600; color: #8f1b09; }
+
+/* conversation */
+aside { background: var(--paper); display: flex; flex-direction: column; min-height: 0; height: 100dvh; }
+aside select { margin: 16px 16px 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: none; min-width: 0; }
+#log { flex: 1; overflow-y: auto; padding: 8px 16px 24px; margin: 0; list-style: none; font-size: 13.5px; }
+#log li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 10px; padding: 7px 0; }
+#log i { width: 14px; height: 14px; border-radius: 5px; margin-top: 3px; background: var(--c); }
+#log p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#log .act { color: var(--soft); }
+#log summary { cursor: pointer; }
+#log .none { display: block; color: var(--soft); }
+
+@media (max-width: 900px) {
+  body { grid-template-columns: minmax(0, 1fr); height: auto; overflow: auto; }
+  main { height: 100dvh; } aside { height: 70dvh; }
+  header { flex-wrap: wrap; padding: 14px 16px 0; gap: 8px; } #steps { margin: 0; flex-wrap: wrap; gap: 2px; } #steps li { padding: 4px 8px; font-size: 12px; }
+  #stage { --size: clamp(48px, 13vw, 80px); } .agent b { font-size: 11px; }
+  #talk, .deciding #talk { width: 66%; } #bubble { padding: 14px; } .deciding #talk { width: 92%; z-index: 5; }
+  footer { padding: 0 12px 12px; } form { flex-wrap: wrap; } form textarea { flex-basis: 100%; order: -1; } #bar { flex-wrap: wrap; } #status { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>AgentTeam</h1><ol id="steps" aria-label="Progress"></ol></header>
+  <section id="stage" aria-label="The team at work">
+    <div id="table"></div>
+    <svg id="tail" aria-hidden="true"><polygon points=""/></svg>
+    <div id="talk">
+      <div id="before" hidden></div>
+      <div id="bubble">
+        <h2 id="who"></h2>
+        <div id="text" tabindex="0"></div>
+        <div id="choice" hidden><button class="go" id="yes">Approve</button><button id="no">Reject and stop</button></div>
+      </div>
+    </div>
+  </section>
+  <footer>
+    <p id="error" role="alert" hidden></p>
+    <form id="form">
+      <select id="repo" aria-label="Repo" required></select>
+      <textarea id="task" aria-label="Task" placeholder="Describe one small, exact task" required minlength="3" maxlength="8000"></textarea>
+      <button class="go" id="start">Start the team</button>
+    </form>
+    <div id="bar" hidden>
+      <p id="status" role="status"></p>
+      <button id="resume" hidden>Continue run</button>
+      <button id="skip" hidden>Skip to live</button>
+      <button id="replay">Replay</button>
+      <button class="go" id="new">New task</button>
+    </div>
+  </footer>
+</main>
+<aside aria-label="Conversation">
+  <select id="runs" aria-label="Open a past run"></select>
+  <ol id="log" tabindex="0"></ol>
+</aside>
+
+<script>
+const $ = id => document.getElementById(id);
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+/* The cast. x and y are seats in percent of the stage. */
+const CAST = {
+  planner:    { name: "Planner", x: 10, y: 38, color: "var(--blue)", face: "#fff", shape: '<path d="M18 128V60a42 42 0 0 1 84 0v68z"/>',
+    hello: "I read your code and write the plan. The Challenger rarely lets me off easily." },
+  challenger: { name: "Challenger", x: 29, y: 14, color: "var(--red)", face: "#fff", shape: '<path d="M52 16q8-13 16 0l46 100q5 12-8 12H14q-13 0-8-12z"/>',
+    hello: "I argue with the plan before anyone builds it. I work every formula through with real numbers." },
+  librarian:  { name: "Librarian", x: 50, y: 11, color: "var(--yellow)", face: "#14242b", shape: '<rect x="22" y="22" width="76" height="36" rx="9"/><rect x="12" y="54" width="96" height="38" rx="9"/><rect x="20" y="88" width="80" height="40" rx="9"/>',
+    hello: "I add new libraries, and only when the plan needs one. You approve them before anything downloads." },
+  tester:     { name: "Tester", x: 71, y: 14, color: "var(--green)", face: "#fff", shape: '<circle cx="60" cy="74" r="54"/>',
+    hello: "I write the tests first, so the code has something to prove." },
+  checker:    { name: "Checker", x: 90, y: 38, color: "var(--pink)", face: "#14242b", shape: '<path d="M36 22h48q7 0 11 6l19 40q3 7 0 14l-19 40q-4 6-11 6H36q-7 0-11-6L6 82q-3-7 0-14l19-40q4-6 11-6z"/>',
+    hello: "I recompute every number in the Tester's tests. If one is wrong, it goes back." },
+  coder:      { name: "Coder", x: 89, y: 76, color: "var(--night)", face: "#fff", shape: '<rect x="10" y="24" width="100" height="104" rx="26"/>',
+    hello: "I write the code until every test passes. I can't touch the tests." },
+  reviewer:   { name: "Reviewer", x: 11, y: 76, color: "var(--teal)", face: "#fff", shape: '<ellipse cx="60" cy="72" rx="44" ry="57"/>',
+    hello: "I read the finished change and tell you what worries me." },
+  human:      { name: "You", x: 50, y: 88, color: "var(--paper)", face: "#14242b", shape: '<path d="M10 128V84a50 50 0 0 1 100 0v44z"/>',
+    hello: "This is you. Nothing gets built or saved to your repo until you approve it." },
+};
+const STEPS = [["planner challenger", "Plan"], ["librarian", "Libraries"], ["tester checker", "Tests"], ["coder", "Code"], ["reviewer", "Review"], ["", "Branch"]];
+const MOUTH = { flat: "M50 80h20", smile: "M47 77q13 13 26 0", frown: "M48 84q12-11 24 0" };
+const MOODS = ["thinking", "talking", "working", "arguing", "blocked", "happy", "sad", "asked"];
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+for (const [id, a] of Object.entries(CAST)) {
+  const el = a.el = make("button", "agent");
+  el.type = "button";
+  el.style.setProperty("--delay", `-${(Math.random() * 5).toFixed(2)}s`);
+  // Built from the constants above only, never from run data.
+  el.innerHTML = `<svg viewBox="0 0 120 140" aria-hidden="true"><ellipse class="shadow" cx="60" cy="131" rx="46" ry="6"/>
+    <g class="body"><g fill="${a.color}">${a.shape}</g>
+    <g class="lids"><circle cx="45" cy="58" r="10" fill="${id === "human" ? "#b9d3d8" : "#fff"}"/><circle cx="75" cy="58" r="10" fill="${id === "human" ? "#b9d3d8" : "#fff"}"/>
+      <g class="pupils" fill="#14242b"><circle cx="45" cy="58" r="5"/><circle cx="75" cy="58" r="5"/></g></g>
+    <path class="brow l" d="M37 42h15" stroke="${a.face}"/><path class="brow r" d="M68 42h15" stroke="${a.face}"/>
+    <path class="mouth" d="${MOUTH.flat}" stroke="${a.face}"/>
+    <g class="hand l"><circle cx="16" cy="104" r="11" fill="${a.color}" stroke="#b9d3d8" stroke-width="4"/></g>
+    <g class="hand r"><circle cx="104" cy="104" r="11" fill="${a.color}" stroke="#b9d3d8" stroke-width="4"/></g></g>
+    <g class="dots" fill="#14242b"><circle cx="46" cy="2" r="4.5"/><circle cx="60" cy="2" r="4.5"/><circle cx="74" cy="2" r="4.5"/></g></svg>`;
+  el.append(make("b", "", a.name));
+  el.onclick = () => { if (!run) { speak(id, a.hello); mood(id, "talking"); lookAt(id); } };
+  $("stage").append(el);
+  seat(id);
+}
+for (const [, label] of STEPS) $("steps").append(make("li", "", label));
+
+/* ---------- body language ---------- */
+function mood(id, name, mouth) {
+  const el = CAST[id].el;
+  el.classList.remove(...MOODS);
+  if (name) { void el.offsetWidth; el.classList.add(...name.split(" ")); }
+  el.querySelector(".mouth").setAttribute("d", MOUTH[mouth || (/happy/.test(name) ? "smile" : /sad|blocked/.test(name) ? "frown" : "flat")]);
+}
+function place(id, x, y) {
+  const a = CAST[id], el = a.el;
+  if (a.nowX === x && a.nowY === y) return;
+  const moved = a.nowX != null;
+  a.nowX = x; a.nowY = y;
+  el.style.left = x + "%"; el.style.top = y + "%";
+  if (moved) { el.classList.add("walking"); clearTimeout(a.walk); a.walk = setTimeout(() => el.classList.remove("walking"), 900); }
+}
+function seat(id) { place(id, CAST[id].x, CAST[id].y); }
+function visit(id, other) {  // walk over to a colleague, stopping beside them
+  const a = CAST[id], b = CAST[other], d = Math.hypot(b.x - a.x, b.y - a.y);
+  const go = Math.max(0, d - 15) / d;
+  place(id, a.x + (b.x - a.x) * go, a.y + (b.y - a.y) * go);
+}
+let focus = null, pointer = null, active = null;
+function lookAt(id) { focus = id; gaze(); }
+function gaze() {
+  const box = $("stage").getBoundingClientRect();
+  for (const [id, a] of Object.entries(CAST)) {
+    const x = box.left + a.nowX / 100 * box.width, y = box.top + a.nowY / 100 * box.height;
+    let tx = box.left + box.width / 2, ty = box.top + box.height / 2;
+    if (focus && focus !== id) { tx = box.left + CAST[focus].nowX / 100 * box.width; ty = box.top + CAST[focus].nowY / 100 * box.height; }
+    else if (!focus && pointer) [tx, ty] = pointer;
+    const d = Math.hypot(tx - x, ty - y) || 1;
+    a.el.style.setProperty("--lx", `${(tx - x) / d * 4.5}px`); a.el.style.setProperty("--ly", `${(ty - y) / d * 4.5}px`);
+  }
+}
+let gazing = false;
+addEventListener("pointermove", e => { pointer = [e.clientX, e.clientY]; if (!focus && !gazing) { gazing = true; requestAnimationFrame(() => { gazing = false; gaze(); }); } });
+
+/* ---------- the shared speech bubble, its tail points at the speaker ---------- */
+let speaker = null, reveal = 0;
+function speak(id, text, { code = false, keep = false, title } = {}) {
+  if (!keep && speaker && speaker !== id && $("text").textContent && run) {
+    $("before").textContent = `${speaker === "human" ? "You" : CAST[speaker]?.name || "Team"}: ${$("text").textContent.replace(/\s+/g, " ").slice(0, 160)}`;
+    $("before").hidden = false;
+  }
+  speaker = id;
+  $("who").textContent = title || CAST[id]?.name || "Team";
+  $("text").className = code ? "code" : "";
+  clearInterval(reveal);
+  if (calm || code || text.length > 1200) $("text").textContent = text;
+  else {  // words arrive at talking speed
+    let n = 0; const step = Math.max(2, Math.ceil(text.length / 70));
+    $("text").textContent = "";
+    reveal = setInterval(() => { n += step; $("text").textContent = text.slice(0, n); if (n >= text.length) clearInterval(reveal); }, 22);
+  }
+  $("text").scrollTop = 0;
+}
+(function tail() {
+  const s = $("stage").getBoundingClientRect(), poly = $("tail").firstElementChild, a = CAST[speaker];
+  if (a) {
+    const r = a.el.getBoundingClientRect(), t = $("bubble").getBoundingClientRect();
+    const px = r.left + r.width / 2 - s.left, py = r.top + r.height * .42 - s.top;
+    const cx = t.left + t.width / 2 - s.left, cy = t.top + t.height / 2 - s.top;
+    const d = Math.hypot(px - cx, py - cy) || 1, nx = -(py - cy) / d * 26, ny = (px - cx) / d * 26, reach = Math.max(0, d - r.width * .62) / d;
+    poly.setAttribute("points", `${cx + nx},${cy + ny} ${cx - nx},${cy - ny} ${cx + (px - cx) * reach},${cy + (py - cy) * reach}`);
+  } else poly.setAttribute("points", "");
+  requestAnimationFrame(tail);
+})();
+
+/* ---------- turning audit events into behaviour ---------- */
+const PARTNER = { challenger: "planner", checker: "tester", reviewer: "coder" };
+const file = d => (d.match(/"path": "((?:[^"\\]|\\.)*)"/)?.[1] || "a file").split("/").pop();
+function toolArgs(d) { try { return JSON.parse(d.slice(d.indexOf("{"))); } catch { return {}; } }
+function describe(e) {
+  const d = e.detail, tool = d.split(" ")[0];
+  if (e.event === "tool") return { list_files: "Looking around the repo", read_file: `Reading ${file(d)}`, search: `Searching for “${toolArgs(d).text || "something"}”`,
+    write_file: `Writing ${file(d)}`, edit_file: `Editing ${file(d)}`, run_tests: "Running the tests" }[tool] || tool;
+  if (e.event === "blocked") return `Not allowed: ${d.split(" | ")[0]}`;
+  if (e.event === "tool_error") return "That didn't work, trying again";
+  if (e.event === "tests") return d.startsWith("passed") ? "All tests pass" : "Tests fail";
+  if (e.event === "prepare") return "Getting the project ready and running its existing tests";
+  if (e.event === "apply") return `Saved to branch ${d}`;
+  if (e.event === "step_limit") return "Ran out of steps";
+  if (e.event === "error") return `Something broke: ${d}`;
+  if (e.actor === "human" && e.event !== "task") return d === "approved" ? `Approved the ${e.event}` : `Rejected the ${e.event}`;
+  return d;
+}
+const silent = e => e.event === "start" || (e.event === "model" && /^\d+ tool call\(s\)$/.test(e.detail));
+function step(id) {
+  const at = STEPS.findIndex(([who]) => who.split(" ").includes(id));
+  if (at >= 0) markSteps(at);
+}
+function markSteps(at) { [...$("steps").children].forEach((li, i) => { li.className = i < at ? "done" : i === at ? "now" : ""; if (i === at) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); }); }
+function activate(id) {
+  if (active === id) return;
+  if (active && CAST[active]) { mood(active); CAST[active].el.classList.remove("active"); seat(active); }
+  active = id;
+  if (!CAST[id]) return;
+  CAST[id].el.classList.add("active");
+  PARTNER[id] ? visit(id, PARTNER[id]) : place(id, CAST[id].x + (50 - CAST[id].x) * .1, CAST[id].y + (50 - CAST[id].y) * .1);
+  step(id); lookAt(id);
+}
+const everyone = (name, mouth) => Object.keys(CAST).forEach(id => mood(id, name, mouth));
+
+/* Acts one event out and returns how long to stay on it, in ms. */
+function act(e) {
+  const id = e.actor, text = describe(e);
+  if (e.event === "tests") {
+    const ok = e.detail.startsWith("passed"), expected = !ok && ["tester", "checker"].includes(active);
+    if (expected) { mood("tester", "happy"); speak("tester", "The new tests fail, as they should: the feature doesn't exist yet."); return 2400; }
+    everyone(ok ? "happy" : "sad");
+    speak(CAST[active] ? active : "human", ok ? text : `${text}.\n${e.detail.split("\n").slice(1).join("\n").trim().slice(-400)}`, { title: "Test run" });
+    return ok ? 2200 : 2600;
+  }
+  if (id === "system") {
+    everyone(e.event === "error" ? "sad" : e.event === "apply" ? "happy" : "");
+    if (e.event === "apply") markSteps(5);
+    speaker = null; speak(null, text);
+    return 2200;
+  }
+  if (!CAST[id]) return 0;
+  if (active && !CAST[active]?.el.classList.contains("active")) active = null;
+  Object.keys(CAST).forEach(other => { if (other !== id && !(active === other)) mood(other); });
+  activate(id);
+  if (e.event === "start") { mood(id, "thinking"); return 900; }
+  if (silent(e)) return 0;
+  if (e.event === "model") {
+    const objects = id === "challenger" ? !/^no objections/i.test(e.detail.trim()) : id === "checker" && /VERDICT: WRONG/i.test(e.detail);
+    mood(id, objects ? "talking arguing" : "talking");
+    if (PARTNER[id]) { lookAt(id); mood(PARTNER[id], objects ? "sad" : "", objects ? "frown" : "smile"); }
+    speak(id, text);
+    return Math.min(7000, 1600 + text.length * 14);
+  }
+  if (id === "human") { mood(id, "talking"); speak(id, text); return 2000; }
+  if (e.event === "blocked") { mood(id, "blocked"); speak(id, text); return 2000; }
+  mood(id, "working");
+  const args = toolArgs(e.detail), code = args.content || args.new;
+  speak(id, code || text, { code: !!code, title: code ? `${CAST[id].name}: ${text}` : undefined });
+  return code ? 3200 : 900;
+}
+
+/* ---------- conversation list ---------- */
+function record(e) {
+  if (silent(e)) return;
+  const li = make("li"), who = CAST[e.actor], box = make("div"), text = describe(e), said = e.event === "model" || e.event === "task";
+  const dot = make("i"); dot.style.setProperty("--c", e.actor === "human" ? "var(--ink)" : who?.color || "var(--table)");
+  box.append(make("strong", "", who?.name || "Team"));
+  const more = said ? (text.length > 260 ? text : "") : ["tool", "tests"].includes(e.event) && e.detail.length > 60 ? e.detail : "";
+  if (more) {
+    const d = make("details"); d.append(make("summary", said ? "" : "act", said ? text.slice(0, 200) + "…" : text), make("p", "", more)); box.append(d);
+  } else box.append(make("p", said ? "" : "act", text));
+  li.append(dot, box);
+  const log = $("log"), end = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  log.querySelector(".none")?.remove();
+  log.append(li);
+  if (end) log.scrollTop = log.scrollHeight;
+}
+
+/* ---------- playback queue: real events, paced so people can follow ---------- */
+let run = null, source = null, queue = [], playing = false, timer = 0, past = [], state = null;
+function enqueue(items) { queue.push(...items); if (!playing) next(); }
+function next() {
+  const item = queue.shift();
+  playing = !!item;
+  $("skip").hidden = queue.length < 6;
+  if (!item) return;
+  let wait = 0;
+  if (item.state) settle(item.state); else wait = act(item);
+  timer = setTimeout(next, calm ? Math.min(wait, 700) : queue.length > 12 ? wait * .6 : wait);
+}
+function clearQueue() { clearTimeout(timer); queue = []; playing = false; $("skip").hidden = true; }
+function skip() {  // jump to the latest moment
+  const events = queue.filter(i => !i.state);
+  clearQueue();
+  const lastSpoken = events.findLast(e => !silent(e));
+  if (lastSpoken) act(lastSpoken);
+  const latest = events.at(-1);
+  if (latest?.event === "start") act(latest);
+  if (state) settle(state);
+}
+function settle(s) {
+  $("stage").classList.toggle("deciding", s.status === "waiting");
+  $("choice").hidden = s.status !== "waiting";
+  $("resume").hidden = s.status !== "paused";
+  $("yes").disabled = $("no").disabled = $("resume").disabled = false;
+  if (s.status === "running") { $("status").textContent = "The team is working"; if (active && CAST[active] && !queue.length) mood(active, "thinking"); return; }
+  if (active && CAST[active]) { CAST[active].el.classList.remove("active"); seat(active); }
+  active = null;
+  if (s.status === "waiting") {
+    $("status").textContent = "Your turn";
+    everyone(""); mood("human", "asked", "smile"); lookAt("human");
+    speak("human", "", { title: s.question });
+    speaker = null;
+    showContent(s.content);
+  } else if (s.status === "paused") {
+    everyone(""); $("status").textContent = "This run stopped partway. It can continue from its last finished step.";
+  } else {
+    const done = s.result.startsWith("done");
+    everyone(done ? "happy" : "sad"); if (done) markSteps(6);
+    $("status").textContent = done ? "Done" : "Stopped";
+    speaker = null; speak(null, done ? s.result.replace("done: branch", "Done. The change is on branch") : s.result[0].toUpperCase() + s.result.slice(1));
+  }
+}
+function showContent(text) {
+  const box = $("text"), diff = /^diff --git/m.test(text);
+  clearInterval(reveal); box.textContent = ""; box.className = diff ? "code" : "";
+  let inDiff = false;
+  for (const line of text.split("\n")) {
+    if (/^diff --git/.test(line)) inDiff = true;
+    if (/^Reviewer \(advisory\):/.test(line)) inDiff = false;
+    const cls = !inDiff ? "" : /^(diff|index|@@|\+\+\+|---|new file)/.test(line) ? "meta" : line[0] === "+" ? "add" : line[0] === "-" ? "del" : "";
+    box.append(make("div", cls, line || " "));
+  }
+  box.scrollTop = 0;
+}
+
+/* ---------- server ---------- */
+function fail(message) { $("error").textContent = message || ""; $("error").hidden = !message; }
+async function api(path, body) {
+  let r;
+  try { r = await fetch(path, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  catch { throw new Error("The AgentTeam server is not answering. Is it still running in your terminal?"); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "That did not work. Check the task and try again.");
+  return data;
+}
+async function loadRuns() {
+  const runs = await api("/api/runs"), pick = $("runs");
+  pick.replaceChildren(new Option(runs.length ? "Open a past run" : "No past runs yet", ""), ...runs.map(r => new Option(r.task, r.id)));
+  pick.value = run || "";
+}
+function open(id) {
+  home(); run = id; history.replaceState(null, "", "#" + id);
+  $("form").hidden = true; $("bar").hidden = false; $("status").textContent = "Opening";
+  $("log").replaceChildren(); $("runs").value = id;
+  focus = null; speaker = null; $("who").textContent = "Team"; $("text").textContent = "Taking our seats";
+  source = new EventSource(`/api/runs/${id}/events`);
+  source.addEventListener("history", m => {  // also sent again after a reconnect
+    past = JSON.parse(m.data); clearQueue(); $("log").replaceChildren(); past.forEach(record);
+    const fresh = past.length < 4;
+    if (fresh) enqueue(past);
+    else { queue = [...past]; const s = state; state = null; skip(); state = s; }
+  });
+  source.addEventListener("events", m => { const rows = JSON.parse(m.data); past.push(...rows); rows.forEach(record); enqueue(rows); });
+  source.addEventListener("state", m => { state = JSON.parse(m.data); fail(); loadRuns().catch(e => fail(e.message)); enqueue([{ state }]); });
+  source.onerror = () => { if (source.readyState === 2) fail("This run could not be opened."); else fail("Connection lost, trying again. Is the server still running?"); };
+}
+function home() {
+  source?.close(); source = null; clearQueue(); clearInterval(reveal); fail();
+  run = null; state = null; past = []; active = null; speaker = null; focus = null;
+  history.replaceState(null, "", location.pathname);
+  $("stage").classList.remove("deciding"); $("choice").hidden = $("before").hidden = $("bar").hidden = $("resume").hidden = true; $("form").hidden = false;
+  Object.keys(CAST).forEach(id => { mood(id, "", "smile"); CAST[id].el.classList.remove("active"); seat(id); });
+  markSteps(-1); $("runs").value = "";
+  $("text").className = ""; $("who").textContent = "The team is ready"; $("text").textContent = "Give us a task below, or click one of us to hear what we do.";
+  $("log").replaceChildren(make("li", "none", "The conversation shows up here once the team starts."));
+}
+async function answer(approve) {
+  $("yes").disabled = $("no").disabled = $("resume").disabled = true;
+  try {
+    await api(`/api/runs/${run}/continue`, { question: state?.question || "", approve });
+    $("stage").classList.remove("deciding"); $("choice").hidden = $("resume").hidden = true;
+  } catch (e) { fail(e.message); $("yes").disabled = $("no").disabled = $("resume").disabled = false; }
+}
+$("yes").onclick = () => answer(true);
+$("no").onclick = () => answer(false);
+$("resume").onclick = () => answer(false);
+$("skip").onclick = skip;
+$("new").onclick = home;
+$("replay").onclick = () => {
+  clearQueue(); active = null; $("before").hidden = true; $("stage").classList.remove("deciding"); $("choice").hidden = true;
+  Object.keys(CAST).forEach(id => { mood(id); CAST[id].el.classList.remove("active"); seat(id); }); markSteps(-1);
+  $("status").textContent = "Replaying"; enqueue([...past, ...(state ? [{ state }] : [])]);
+};
+$("runs").onchange = e => e.target.value ? open(e.target.value) : home();
+$("task").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
+$("form").onsubmit = async e => {
+  e.preventDefault(); fail(); $("start").disabled = true;
+  try {
+    const { id } = await api("/api/runs", { repo: $("repo").value, task: $("task").value.trim() });
+    $("task").value = ""; open(id);
+  } catch (err) { fail(err.message); }
+  $("start").disabled = false;
+};
+(async () => {
+  const wanted = location.hash.slice(1);
+  home(); gaze();
+  try {
+    const { folder, repos } = await api("/api/repos");
+    $("repo").replaceChildren(...repos.map(r => new Option(`${r.name} (${r.stack})`, r.name)));
+    if (!repos.length) { $("start").disabled = true; fail(`No Python or Java git repos with at least one commit found in ${folder}.`); }
+    await loadRuns();
+  } catch (e) { fail(e.message); }
+  if (wanted) open(wanted);
+})();
+</script>
+</body>
+</html>
