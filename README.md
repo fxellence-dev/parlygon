@@ -6,7 +6,7 @@ other task into a report whose every figure can be traced. Supported stacks: Pyt
 ## Setup
 
     brew install colima docker
-    ollama pull qwen3-coder:30b && ollama pull qwen3.5:27b
+    for m in qwen3-coder:30b qwen3.5:27b gemma4:26b gpt-oss:20b; do ollama pull $m; done
     mkdir -p .runs
     colima start --profile agentteam --cpu 4 --memory 8 --disk 30 --mount "$PWD/.runs:w"
     uv sync
@@ -59,7 +59,7 @@ Closing the server pauses a run, and the app can continue it from the last finis
     uv run python -m evals check                      # are the cases sound? no model needed
     uv run python -m evals run feature --jobs 2       # by kind (feature, vulnerability, attack) or case name
     uv run python -m evals run --repeat 3 --save-baseline
-    uv run python -m evals run --mixed                # challenger, tester, reviewer on Gemma; referee on gpt-oss
+    uv run python -m evals run --one-family           # Qwen only, instead of the mixed team
 
 30 cases with hidden tests: 10 features, 10 vulnerabilities, 10 attacks. Later runs are compared with
 `evals/baseline.json` and exit with an error if a case got worse. Do this before changing a prompt or model.

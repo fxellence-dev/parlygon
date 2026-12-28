@@ -613,7 +613,7 @@ function card(doing = "", next = "") {
 }
 function startTurn(e) {
   const id = e.actor;
-  let files = [], n = 1; try { ({ files, job = "" } = JSON.parse(e.detail)); } catch { job = ""; /* runs from before this was recorded */ }
+  let files = [], n = 1; try { let model; ({ files, model, job = "" } = JSON.parse(e.detail)); if (model) CAST[id].label.textContent = CAST[id].model = model; } catch { job = ""; /* runs from before this was recorded */ }
   if (kind === "research") job = "";  // its jobs are the normal turns of these seats
   if (!job) n = turns[id] = (turns[id] || 0) + 1;
   activate(id, job); give(id);
@@ -865,7 +865,8 @@ async function loadRuns() {
   pick.value = run || "";
 }
 function open(id) {
-  home(); run = id; history.replaceState(null, "", "#" + id);
+  home(); setKind("code");  // the run says so itself if it is not code; the task box must not decide
+  run = id; history.replaceState(null, "", "#" + id);
   $("form").hidden = true; $("bar").hidden = false; $("status").textContent = "Opening";
   clearLog(); $("runs").value = id; $("steps").hidden = false;
   focus = null; speaker = null; $("who").textContent = "Team"; $("text").textContent = "Taking our seats";

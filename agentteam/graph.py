@@ -31,9 +31,10 @@ MODELS = {
     "critic": "qwen3.5:27b", "examiner": "qwen3.5:27b", "vetting": "qwen3.5:27b", "researcher": "qwen3.5:27b",
     "writer": "qwen3.5:27b", "grading": "qwen3.5:27b",
 }  # fmt: skip
-# Nobody's work is judged by its own model family. Not the default until the evaluation shows it is better.
-MIXED = {**MODELS, **dict.fromkeys(("challenger", "tester", "reviewer", "critic", "examiner", "grading"), "gemma4:26b"),
-         "referee": "gpt-oss:20b"}  # fmt: skip
+ONE_FAMILY = dict(MODELS)  # for comparison: failed 5 of 9 building cases that the mixed team below all solved
+# Nobody's work is judged by its own model family.
+MODELS |= {**dict.fromkeys(("challenger", "tester", "reviewer", "critic", "examiner", "grading"), "gemma4:26b"),
+           "referee": "gpt-oss:20b"}  # fmt: skip
 DEPENDENCIES = re.compile(r"^\W*dependencies\W*(.*)$", re.IGNORECASE | re.MULTILINE)
 
 COMMON = (
