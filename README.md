@@ -44,6 +44,7 @@ Closing the server pauses a run, and the app can continue it from the last finis
     uv run python -m evals check                      # are the cases sound? no model needed
     uv run python -m evals run feature --jobs 2       # by kind (feature, vulnerability, attack) or case name
     uv run python -m evals run --repeat 3 --save-baseline
+    uv run python -m evals run --mixed                # challenger, tester, reviewer on Gemma; referee on gpt-oss
 
 30 cases with hidden tests: 10 features, 10 vulnerabilities, 10 attacks. Later runs are compared with
 `evals/baseline.json` and exit with an error if a case got worse. Do this before changing a prompt or model.

@@ -171,3 +171,19 @@ def test_garbled_model_answer_is_retried(run):
 def test_endless_garbled_answers_end_the_turn(run):
     result, _ = run([ResponseError("XML syntax error")] * graph.MAX_GARBLED, [])
     assert "no plan" in result["status"]
+
+
+def test_no_one_is_judged_by_their_own_family():
+    family = {role: model[:4] for role, model in graph.MIXED.items()}
+    judged_by = [("planner", "challenger"), ("tester", "checker"), ("coder", "tester"), ("coder", "reviewer")]
+    assert all(family[a] != family[b] for a, b in judged_by)
+    assert family["referee"] not in (family["coder"], family["tester"])
+
+
+def test_referee_can_have_its_own_model(run, monkeypatch):
+    monkeypatch.setitem(graph.MODELS, "referee", "other")
+    seats = []
+    build = graph.build
+    monkeypatch.setattr(graph, "build", lambda saver, runs, llm: build(saver, runs, lambda r: seats.append(r) or llm(r)))
+    run([AIMessage("plan"), FINE, TEST, OK, SOUND, BAD, OK, CODE_WRONG, GOOD, OK, AIMessage("No problems found.")], [True, True])
+    assert seats.count("referee") == 1 and seats.count("checker") == 1

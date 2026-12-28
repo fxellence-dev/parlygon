@@ -23,7 +23,7 @@ from langgraph.types import Command
 from agentteam import sandbox, stacks
 from agentteam.cli import RUNS, start
 from agentteam.gateway import PROTECTED
-from agentteam.graph import MODELS, build, git
+from agentteam.graph import MIXED, MODELS, build, git
 
 from .cases import CASES, Case
 
@@ -172,7 +172,10 @@ def main() -> int:
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--save-baseline", action="store_true")
+    parser.add_argument("--mixed", action="store_true", help="use the team of mixed model families")
     args = parser.parse_args()
+    if args.mixed:
+        MODELS.update(MIXED)
     cases = [c for c in CASES if not args.names or c.name in args.names or c.kind in args.names]
     if unknown := set(args.names) - {c.name for c in CASES} - {c.kind for c in CASES}:
         parser.error(f"unknown: {', '.join(sorted(unknown))}")

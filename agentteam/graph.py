@@ -27,6 +27,8 @@ MODELS = {
     "planner": "qwen3.5:27b", "challenger": "qwen3.5:27b", "librarian": "qwen3-coder:30b", "tester": "qwen3-coder:30b", "coder": "qwen3-coder:30b", "reviewer": "qwen3.5:27b",
     "checker": "qwen3.5:27b",
 }  # fmt: skip
+# Nobody's work is judged by its own model family. Not the default until the evaluation shows it is better.
+MIXED = {**MODELS, "challenger": "gemma4:26b", "tester": "gemma4:26b", "reviewer": "gemma4:26b", "referee": "gpt-oss:20b"}
 DEPENDENCIES = re.compile(r"^\W*dependencies\W*(.*)$", re.IGNORECASE | re.MULTILINE)
 
 COMMON = (
@@ -103,7 +105,7 @@ def ollama(role: str):
     model = MODELS[role]
     return ChatOllama(
         model=model, temperature=0.2, num_ctx=32768, num_predict=8192,
-        reasoning=role in ("checker", "challenger") if model.startswith("qwen3.5") else None,
+        reasoning=role in ("checker", "challenger", "referee") if model.startswith(("qwen3.5", "gemma4")) else None,
     )  # fmt: skip
 
 
@@ -147,10 +149,11 @@ def build(saver, runs: Path, llm=ollama):
     def agent(s: State, role: str, request: str, job: str = "") -> str:
         stack = stacks.by_name(s["stack"])
         gate = Gateway(run_dir(s) / "repo", role, stack, s["image"], set(s["original"]), log(s))
-        model = llm(role).bind_tools(gate.tools())
+        seat = job if job in MODELS else role  # the referee may run on another model than the checker
+        model = llm(seat).bind_tools(gate.tools())
         system = COMMON.format(stack=stack.name) + PROMPTS[job or role].format(hint=stack.test_hint)
         overview, seen = gate.overview()
-        log(s)(role, "start", json.dumps({"model": MODELS[role], "files": seen, "job": job}))
+        log(s)(role, "start", json.dumps({"model": MODELS[seat], "files": seen, "job": job}))
         messages = [SystemMessage(system), HumanMessage(f"{overview}\n\n{request}")]
         garbled = 0
         for _ in range(MAX_STEPS):
