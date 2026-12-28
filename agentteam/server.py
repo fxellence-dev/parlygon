@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from . import stacks
 from .cli import RUNS, has_commit, start, try_lock
 from .gateway import audit
-from .graph import build
+from .graph import Stopped, build
 
 PORT = 8765
 APP = Path(__file__).resolve().parents[1]
@@ -97,6 +97,8 @@ def work(run_dir: Path, lock, payload) -> None:
     try:
         with SqliteSaver.from_conn_string(str(db)) as saver:
             build(saver, RUNS).invoke(payload, {"configurable": {"thread_id": run_dir.name}})
+    except Stopped:
+        audit(db, run_dir.name, "system", "stopped", "Stopped by you")
     except Exception as e:  # noqa: BLE001 - whatever went wrong, the user must see it in the app
         audit(db, run_dir.name, "system", "error", f"{type(e).__name__}: {e}")
     finally:
@@ -104,6 +106,7 @@ def work(run_dir: Path, lock, payload) -> None:
 
 
 def launch(run_dir: Path, lock, payload) -> None:
+    (run_dir / "stop").unlink(missing_ok=True)
     threading.Thread(target=work, args=(run_dir, lock, payload), daemon=True).start()
 
 
@@ -167,6 +170,14 @@ def continue_run(run_id: str, body: Answer):
         lock.close()
         raise
     launch(run_dir, lock, Command(resume=body.approve) if state["status"] == "waiting" else None)
+    return {"ok": True}
+
+
+@app.post("/api/runs/{run_id}/stop")
+def stop_run(run_id: str):
+    run_dir = find_run(run_id)
+    if is_running(run_dir):
+        (run_dir / "stop").touch()
     return {"ok": True}
 
 

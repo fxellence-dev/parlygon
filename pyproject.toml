@@ -26,8 +26,10 @@ build-backend = "hatchling.build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 norecursedirs = ["fixtures"]
 markers = ["docker: needs the agentteam Colima VM"]
 
 [tool.ruff]
 line-length = 110
+extend-exclude = ["evals/repos"]  # holds vulnerable code on purpose

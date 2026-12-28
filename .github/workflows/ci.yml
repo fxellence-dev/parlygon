@@ -1,0 +1,24 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AGENTTEAM_DOCKER_CONTEXT: default
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - ruff check .
+          - pytest -m "not docker"
+          - pytest -m docker
+          - python -m evals check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: mkdir -p .runs && uv run ${{ matrix.run }}

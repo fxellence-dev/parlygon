@@ -56,6 +56,10 @@ PROMPTS = {
 }
 
 
+class Stopped(Exception):
+    """The user pressed Stop. The run can continue from its last finished step."""
+
+
 class State(TypedDict, total=False):
     run_id: str
     source: str
@@ -100,7 +104,12 @@ def build(saver, runs: Path, llm=ollama):
     def log(s: State):
         return lambda actor, event, detail: audit(run_dir(s) / "state.db", s["run_id"], actor, event, detail)
 
+    def check_stop(s: State) -> None:
+        if (run_dir(s) / "stop").exists():
+            raise Stopped
+
     def test(s: State) -> tuple[bool, str]:
+        check_stop(s)
         ok, out = sandbox.run_tests(run_dir(s) / "repo", s["image"], stacks.by_name(s["stack"]))
         log(s)("system", "tests", "passed" if ok else f"failed\n{out[-1500:]}")
         return ok, out
@@ -113,12 +122,16 @@ def build(saver, runs: Path, llm=ollama):
         log(s)(role, "start", "")
         messages = [SystemMessage(system), HumanMessage(request)]
         for _ in range(MAX_STEPS):
-            reply = model.invoke(messages)
+            reply = None
+            for chunk in model.stream(messages):  # streaming, so Stop also works in the middle of an answer
+                check_stop(s)
+                reply = chunk if reply is None else reply + chunk
             messages.append(reply)
             log(s)(role, "model", reply.text or f"{len(reply.tool_calls)} tool call(s)")
             for bad in reply.invalid_tool_calls:
                 messages.append(ToolMessage(f"ERROR: bad arguments: {bad['error']}", tool_call_id=bad["id"] or "bad"))
             for call in reply.tool_calls:
+                check_stop(s)
                 messages.append(ToolMessage(gate.call(call["name"], call["args"]), tool_call_id=call["id"]))
             if not reply.tool_calls and not reply.invalid_tool_calls:
                 return reply.text

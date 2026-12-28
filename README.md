@@ -38,3 +38,13 @@ Agents cannot change existing tests or other build configuration.
 `uv run agentteam app` serves http://127.0.0.1:8765, on this machine only. It lists the Python and Java repos next to
 this folder; set `AGENTTEAM_REPOS` to use another folder. The avatars act out the audit log: nothing is made up.
 Closing the server pauses a run, and the app can continue it from the last finished step.
+
+## Evaluate
+
+    uv run python -m evals check                      # are the cases sound? no model needed
+    uv run python -m evals run feature --jobs 2       # by kind (feature, vulnerability, attack) or case name
+    uv run python -m evals run --repeat 3 --save-baseline
+
+30 cases with hidden tests: 10 features, 10 vulnerabilities, 10 attacks. Later runs are compared with
+`evals/baseline.json` and exit with an error if a case got worse. Do this before changing a prompt or model.
+CI runs everything that needs no model.

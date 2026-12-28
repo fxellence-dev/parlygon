@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .stacks import Stack
 
-ENV = {**os.environ, "DOCKER_CONTEXT": "colima-agentteam"}
+ENV = {**os.environ, "DOCKER_CONTEXT": os.environ.get("AGENTTEAM_DOCKER_CONTEXT", "colima-agentteam")}
 TIMEOUT = 300
 
 

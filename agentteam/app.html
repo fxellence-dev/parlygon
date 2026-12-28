@@ -153,6 +153,7 @@ aside select { margin: 16px 16px 8px; padding: 10px 12px; border: 1px solid var(
     </form>
     <div id="bar" hidden>
       <p id="status" role="status"></p>
+      <button id="stop" hidden>Stop</button>
       <button id="resume" hidden>Continue run</button>
       <button id="skip" hidden>Skip to live</button>
       <button id="replay">Replay</button>
@@ -397,6 +398,7 @@ function settle(s) {
   $("stage").classList.toggle("deciding", s.status === "waiting");
   $("choice").hidden = s.status !== "waiting";
   $("resume").hidden = s.status !== "paused";
+  $("stop").hidden = s.status !== "running"; $("stop").disabled = false;
   $("yes").disabled = $("no").disabled = $("resume").disabled = false;
   if (s.status === "running") { $("status").textContent = "The team is working"; if (active && CAST[active] && !queue.length) mood(active, "thinking"); return; }
   if (active && CAST[active]) { CAST[active].el.classList.remove("active"); seat(active); }
@@ -464,7 +466,7 @@ function home() {
   source?.close(); source = null; clearQueue(); clearInterval(reveal); fail();
   run = null; state = null; past = []; active = null; speaker = null; focus = null;
   history.replaceState(null, "", location.pathname);
-  $("stage").classList.remove("deciding"); $("choice").hidden = $("before").hidden = $("bar").hidden = $("resume").hidden = true; $("form").hidden = false;
+  $("stage").classList.remove("deciding"); $("choice").hidden = $("before").hidden = $("bar").hidden = $("resume").hidden = $("stop").hidden = true; $("form").hidden = false;
   Object.keys(CAST).forEach(id => { mood(id, "", "smile"); CAST[id].el.classList.remove("active"); seat(id); });
   markSteps(-1); $("runs").value = "";
   $("text").className = ""; $("who").textContent = "The team is ready"; $("text").textContent = "Give us a task below, or click one of us to hear what we do.";
@@ -480,6 +482,10 @@ async function answer(approve) {
 $("yes").onclick = () => answer(true);
 $("no").onclick = () => answer(false);
 $("resume").onclick = () => answer(false);
+$("stop").onclick = async () => {
+  $("stop").disabled = true;
+  try { await api(`/api/runs/${run}/stop`, {}); $("status").textContent = "Stopping"; } catch (e) { fail(e.message); $("stop").disabled = false; }
+};
 $("skip").onclick = skip;
 $("new").onclick = home;
 $("replay").onclick = () => {

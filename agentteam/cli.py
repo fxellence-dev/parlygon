@@ -8,7 +8,7 @@ from pathlib import Path
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
-from .graph import build, git
+from .graph import Stopped, build, git
 
 RUNS = Path(__file__).resolve().parent.parent / ".runs"  # the only folder the Colima VM can see
 
@@ -89,6 +89,7 @@ def main() -> int:
     lock = try_lock(RUNS / run_id)
     if not lock:
         parser.error(f"run {run_id} is already being worked on")
+    (RUNS / run_id / "stop").unlink(missing_ok=True)
     config = {"configurable": {"thread_id": run_id}}
     with SqliteSaver.from_conn_string(str(db)) as saver:
         graph = build(saver, RUNS)
@@ -96,7 +97,7 @@ def main() -> int:
             result = graph.invoke(payload, config)
             while result.get("__interrupt__"):
                 result = graph.invoke(Command(resume=ask(result["__interrupt__"][0].value)), config)
-        except (EOFError, KeyboardInterrupt):
+        except (EOFError, KeyboardInterrupt, Stopped):
             print(f"\nPaused. Continue with: uv run agentteam resume {run_id}", file=sys.stderr)
             return 130
     lock.close()

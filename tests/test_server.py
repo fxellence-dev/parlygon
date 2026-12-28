@@ -1,9 +1,10 @@
 import subprocess
+import threading
 import time
 
 import pytest
 from fastapi.testclient import TestClient
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, AIMessageChunk
 
 from agentteam import graph, sandbox, server
 
@@ -22,8 +23,8 @@ def client(demo, tmp_path, monkeypatch):
         def bind_tools(self, tools):
             return self
 
-        def invoke(self, messages):
-            return AIMessage("No objections.")
+        def stream(self, messages):
+            yield AIMessage("No objections.")
 
     monkeypatch.setattr(server, "build", lambda saver, runs: graph.build(saver, runs, lambda role: Model()))
     return TestClient(server.app, base_url=f"http://127.0.0.1:{server.PORT}")
@@ -77,3 +78,27 @@ def test_repo_without_commits_is_not_offered(client):
     with pytest.raises(ValueError, match="no commits"):
         server.start(empty, "task", server.RUNS)
     assert not list(server.RUNS.iterdir())
+
+
+def test_stop_and_continue(client, monkeypatch):
+    talking, stopped = threading.Event(), threading.Event()
+
+    class Endless:
+        def bind_tools(self, tools):
+            return self
+
+        def stream(self, messages):
+            while not stopped.is_set():
+                talking.set()
+                yield AIMessageChunk("hm ")
+                time.sleep(0.01)
+            yield AIMessageChunk("No objections.")
+
+    monkeypatch.setattr(server, "build", lambda saver, runs: graph.build(saver, runs, lambda role: Endless()))
+    run_id = client.post("/api/runs", json={"repo": "python-demo", "task": "add vat"}).json()["id"]
+    assert talking.wait(5)
+    assert client.post(f"/api/runs/{run_id}/stop").status_code == 200
+    assert settle(run_id) == {"status": "paused"}
+    stopped.set()
+    assert client.post(f"/api/runs/{run_id}/continue", json={}).status_code == 200
+    assert settle(run_id)["status"] == "waiting"

@@ -43,8 +43,8 @@ def run(demo, tmp_path, monkeypatch):
             def bind_tools(self, tools):
                 return self
 
-            def invoke(self, messages):
-                return next(script)
+            def stream(self, messages):
+                yield next(script)
 
         payload = start(source, task, runs)
         config = {"configurable": {"thread_id": payload["run_id"]}}
