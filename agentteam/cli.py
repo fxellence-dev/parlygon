@@ -8,6 +8,7 @@ from pathlib import Path
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
+from . import research
 from .graph import Stopped, build, git
 
 RUNS = Path(__file__).resolve().parent.parent / ".runs"  # the only folder the Colima VM can see
@@ -54,6 +55,7 @@ def main() -> int:
     deliver = sub.add_parser("deliver", help="turn a task into a tested branch")
     deliver.add_argument("repo", type=Path)
     deliver.add_argument("task")
+    sub.add_parser("research", help="turn any other task into a checked report").add_argument("task")
     sub.add_parser("resume", help="continue a paused or interrupted run").add_argument("run_id")
     sub.add_parser("app", help="open the web app")
     args = parser.parse_args()
@@ -80,6 +82,10 @@ def main() -> int:
             parser.error(str(e))
         run_id = payload["run_id"]
         print(f"Run {run_id}", file=sys.stderr)
+    elif args.command == "research":
+        payload = research.start(args.task, RUNS)
+        run_id = payload["run_id"]
+        print(f"Run {run_id}", file=sys.stderr)
     else:
         payload, run_id = None, args.run_id
 
@@ -102,6 +108,8 @@ def main() -> int:
             return 130
     lock.close()
     print(result["status"])
+    if (report := RUNS / run_id / "report.md").exists():
+        print(report)
     return 0 if result["status"].startswith("done") else 1
 
 

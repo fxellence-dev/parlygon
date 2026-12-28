@@ -19,6 +19,7 @@ body { margin: 0; height: 100dvh; display: grid; grid-template-columns: minmax(0
 button, select, textarea { font: inherit; color: inherit; }
 button { border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 600; cursor: pointer; background: var(--paper); }
 button.go { background: var(--ink); color: var(--paper); }
+#save { background: var(--ink); color: var(--paper); border-radius: 999px; padding: 10px 20px; font-weight: 600; text-decoration: none; }
 button:hover { filter: brightness(1.12); }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
@@ -190,7 +191,7 @@ aside select { margin: 16px 16px 8px; padding: 10px 12px; border: 1px solid var(
   <footer>
     <p id="error" role="alert" hidden></p>
     <form id="form">
-      <select id="repo" aria-label="Repo" required></select>
+      <select id="repo" aria-label="What to work on"></select>
       <textarea id="task" aria-label="Task" placeholder="Describe one small, exact task" required minlength="3" maxlength="8000"></textarea>
       <button class="go" id="start">Start the team</button>
     </form>
@@ -199,6 +200,7 @@ aside select { margin: 16px 16px 8px; padding: 10px 12px; border: 1px solid var(
       <button id="stop" hidden>Stop</button>
       <button id="resume" hidden>Continue run</button>
       <button id="skip" hidden>Skip to live</button>
+      <a id="save" class="go" hidden download>Download report</a>
       <button id="replay">Replay</button>
       <button class="go" id="new">New task</button>
     </div>
@@ -257,6 +259,27 @@ for (const [id, a] of Object.entries(CAST)) {
   seat(id);
 }
 for (const [, label] of STEPS) $("steps").append(make("li", "", label));
+
+/* The same seats do another job when the task is not code. */
+const CODE = { tester: { ...CAST.tester }, coder: { ...CAST.coder }, checker: { ...CAST.checker }, planner: { ...CAST.planner }, reviewer: { ...CAST.reviewer } };
+const RESEARCH = {
+  planner: { name: "Planner", hello: "I decide what to look up and list what I had to assume, so you can correct me." },
+  tester: { name: "Examiner", hello: "I write the checks your answer must pass, before anyone starts working on it." },
+  checker: { name: "Checker", hello: "I hold the report against every check. I didn't write it, so I have nothing to defend." },
+  coder: { name: "Researcher", hello: "I look things up and write the report. Every figure needs a quote or a sum behind it, or I must call it an estimate." },
+  reviewer: { name: "Reviewer", hello: "I argue the opposite case: what would make this a bad answer for you?" },
+};
+let kind = "code", models = {};
+function setKind(k) {
+  kind = k;
+  for (const [id, a] of Object.entries(k === "research" ? RESEARCH : CODE)) {
+    CAST[id].name = a.name; CAST[id].hello = a.hello; CAST[id].el.querySelector("b").textContent = a.name;
+  }
+  const seats = k === "research" ? { tester: "examiner", coder: "researcher" } : {};
+  for (const id in CAST) if (models[id]) CAST[id].label.textContent = CAST[id].model = models[seats[id] || id];
+  CAST.librarian.el.hidden = k === "research";
+  [...$("steps").children].forEach((li, i) => { li.textContent = k === "research" ? ["Plan", "", "Checks", "Research", "Review", "Report"][i] : STEPS[i][1]; li.hidden = !li.textContent; });
+}
 
 /* ---------- body language ---------- */
 function mood(id, name, mouth) {
@@ -454,9 +477,13 @@ function toolArgs(d) { try { return JSON.parse(d.slice(d.indexOf("{"))); } catch
 function describe(e) {
   const d = e.detail, tool = d.split(" ")[0];
   if (e.event === "tool") return { list_files: "Looking around the repo", read_file: `Reading ${file(d)}`, search: `Searching for “${toolArgs(d).text || "something"}”`,
+    search_web: `Searching the web for “${toolArgs(d).query || "something"}”`, read_page: `Reading page ${toolArgs(d).page || ""}`,
+    find_in_page: `Looking for “${toolArgs(d).text || "something"}” on page ${toolArgs(d).page || ""}`, cite: `Quoting page ${toolArgs(d).page || ""}: “${toolArgs(d).quote || ""}”`, calculate: `Calculating ${toolArgs(d).expression || ""}`,
     write_file: `Writing ${file(d)}`, edit_file: `Editing ${file(d)}`, run_tests: "Running the tests" }[tool] || tool;
+  if (e.event === "blocked" && d.startsWith("hid ")) return "Hid text that tries to give orders to AI";
   if (e.event === "blocked") return `Not allowed: ${d.split(" | ")[0]}`;
   if (e.event === "tool_error") return "That didn't work, trying again";
+  if (e.event === "tests" && kind === "research") return d.startsWith("passed") ? "Every figure has a source, a sum or is marked as an estimate" : "Some figures have nothing to back them up";
   if (e.event === "tests") return d.startsWith("passed") ? "All tests pass" : "Tests fail";
   if (e.event === "prepare") return "Getting the project ready and running its existing tests";
   if (e.event === "apply") return `Saved to branch ${d}`;
@@ -465,7 +492,7 @@ function describe(e) {
   if (e.actor === "human" && e.event !== "task") return d === "approved" ? `Approved the ${e.event}` : `Rejected the ${e.event}`;
   return d;
 }
-const silent = e => ["start", "result", "stats"].includes(e.event) || (e.event === "model" && /^\d+ tool call\(s\)$/.test(e.detail));
+const silent = e => ["start", "result", "stats", "kind"].includes(e.event) || (e.event === "model" && /^\d+ tool call\(s\)$/.test(e.detail));
 function step(id) {
   const at = STEPS.findIndex(([who]) => who.split(" ").includes(id));
   if (at >= 0) markSteps(at);
@@ -497,6 +524,16 @@ const TURN = {
   referee: () => ["Settling the argument: is the test wrong, or the code?", "Next: whoever is wrong fixes their part"],
   fix_tests: () => ["Correcting the test the referee ruled against", "Next: the tests run again"],
 };
+const RESEARCH_TURN = {
+  planner: n => n > 1 ? ["Reworking the plan after the Challenger's objections", "Next: the Examiner writes the checks"]
+    : ["Deciding what to look up and what to assume", "Next: the Challenger looks for holes in it"],
+  challenger: () => ["Looking for missed requirements and shaky assumptions", "Next: the Planner answers"],
+  tester: n => [n > 1 ? "Correcting the checks" : "Writing the checks your answer must pass", "Next: the Checker tests the list itself"],
+  checker: () => ["Checking the others' work against your task", "Next: it is accepted, or goes back with reasons"],
+  coder: n => [n > 1 ? "Correcting what the checks found" : "Looking things up and writing the report", "Next: code traces every figure, then the Checker grades it"],
+  reviewer: () => ["Arguing the opposite case", "Next: you accept or reject the report"],
+};
+const turnText = (id, n) => (kind === "research" && !job && RESEARCH_TURN[id] || TURN[job || id])(n);
 let turns = {}, job = "", live = null, liveMood = "", tokens = 0;
 function card(doing = "", next = "") {
   $("doing").textContent = doing; $("doing").hidden = !doing;
@@ -506,10 +543,12 @@ function card(doing = "", next = "") {
 function startTurn(e) {
   const id = e.actor;
   let files = [], n = 1; try { ({ files, job = "" } = JSON.parse(e.detail)); } catch { job = ""; /* runs from before this was recorded */ }
+  if (kind === "research") job = "";  // its jobs are the normal turns of these seats
   if (!job) n = turns[id] = (turns[id] || 0) + 1;
   activate(id, job); give(id);
-  if (id === "planner") work("Plan", id); else if (id === "reviewer") work("Change", "coder"); else if (["tester", "coder", "librarian"].includes(id)) stamp();
-  const [doing, next] = TURN[job || id](n);
+  const made = kind === "research" && { tester: "Checks", coder: "Report" }[id];
+  if (made) work(made, id); else if (id === "planner") work("Plan", id); else if (id === "reviewer") work(kind === "research" ? "Report" : "Change", "coder"); else if (["tester", "coder", "librarian"].includes(id)) stamp();
+  const [doing, next] = turnText(id, n);
   tokens = 0; liveMood = "";
   $("trail").replaceChildren(); $("trail").hidden = true;
   speak(id, files.length ? `I have the whole project in front of me:\n${files.join("\n")}` : "", { working: true });
@@ -532,7 +571,7 @@ function renderLive() {
   }
   if (id !== active) return;
   $("clock").textContent = clock + (tokens ? ` · ${tokens.toLocaleString()} tokens so far` : "");
-  const name = CAST[id].name, base = TURN[job || id](turns[id] || 1)[0];
+  const name = CAST[id].name, base = turnText(id, turns[id] || 1)[0];
   $("doing").hidden = false;
   $("doing").textContent = live.phase === "waiting" && seconds > 20 ? "Waiting for the model. It may be loading, or busy with another run" : base;
   $("status").textContent = { waiting: `${name} is taking it in`, thinking: `${name} is thinking it through`, speaking: `${name} is talking`, working: `${name} is preparing the next step` }[live.phase];
@@ -549,13 +588,14 @@ setInterval(renderLive, 500);
 function act(e) {
   const id = e.actor, text = describe(e);
   if (e.event === "tests") {
-    const ok = e.detail.startsWith("passed"), expected = !ok && ["tester", "checker"].includes(active) && !job;
+    const ok = e.detail.startsWith("passed"), expected = !ok && kind === "code" && ["tester", "checker"].includes(active) && !job;
     if (!expected && active !== "human") stamp(ok);
     if (expected) { mood("tester", "happy"); speak("tester", "The new tests fail, as they should: the feature doesn't exist yet."); return 2400; }
     everyone(ok ? "happy" : "sad");
-    speak(CAST[active] ? active : "human", ok ? text : `${text}.\n${e.detail.split("\n").slice(1).join("\n").trim().slice(-400)}`, { title: "Test run" });
+    speak(CAST[active] ? active : "human", ok ? text : `${text}.\n${e.detail.split("\n").slice(1).join("\n").trim().slice(-400)}`, { title: kind === "research" ? "Source check" : "Test run" });
     return ok ? 1300 : 2600;
   }
+  if (e.event === "kind") return 0;
   if (id === "system") {
     everyone(e.event === "error" ? "sad" : e.event === "apply" ? "happy" : "");
     if (e.event === "apply") { markSteps(5); stamp(true); }
@@ -601,6 +641,7 @@ function act(e) {
 
 /* ---------- conversation list ---------- */
 function record(e) {
+  if (e.event === "kind") setKind(e.detail);
   if (silent(e)) return;
   const li = make("li"), who = CAST[e.actor], box = make("div"), text = describe(e), said = e.event === "model" || e.event === "task";
   const dot = make("i"); dot.style.setProperty("--c", e.actor === "human" ? "var(--ink)" : who?.color || "var(--table)");
@@ -666,7 +707,9 @@ function settle(s) {
     leaveScene(); focus = null; gaze(); earlier = null; $("before").hidden = true;
     everyone(done ? "happy" : "sad"); if (done) { markSteps(6); if (s !== lastEnd) celebrate(); } lastEnd = s;
     $("status").textContent = done ? "Done" : "Stopped";
-    speaker = null; speak(null, done ? s.result.replace("done: branch", "Done. The change is on branch") : s.result[0].toUpperCase() + s.result.slice(1));
+    speaker = null;
+    if (done && s.report) { speak(null, "", { title: "Your report" }); showContent(s.report); $("save").hidden = false; $("save").href = `/api/runs/${run}/report`; }
+    else speak(null, done ? s.result.replace("done: branch", "Done. The change is on branch") : s.result[0].toUpperCase() + s.result.slice(1));
   }
 }
 function showContent(text) {
@@ -715,6 +758,7 @@ function open(id) {
 function home() {
   source?.close(); source = null; clearQueue(); clearInterval(reveal); fail();
   turns = {}; job = ""; live = null; earlier = null; card(); leaveScene();
+  $("save").hidden = true; setKind($("repo").value ? "code" : "research");
   run = null; state = null; past = []; active = null; speaker = null; focus = null;
   history.replaceState(null, "", location.pathname);
   $("stage").classList.remove("deciding"); $("choice").hidden = $("before").hidden = $("bar").hidden = $("resume").hidden = $("stop").hidden = true; $("form").hidden = false;
@@ -745,6 +789,10 @@ $("replay").onclick = () => {
   $("status").textContent = "Replaying"; enqueue([...past, ...(state ? [{ state }] : [])]);
 };
 $("runs").onchange = e => e.target.value ? open(e.target.value) : home();
+$("repo").onchange = () => {
+  $("task").placeholder = $("repo").value ? "Describe one small, exact task" : "Ask for anything we can look up, such as a trip or a comparison";
+  setKind($("repo").value ? "code" : "research");
+};
 $("task").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
 $("form").onsubmit = async e => {
   e.preventDefault(); fail(); $("start").disabled = true;
@@ -759,10 +807,10 @@ $("form").onsubmit = async e => {
   home(); gaze();
   try {
     const { folder, repos } = await api("/api/repos");
-    $("repo").replaceChildren(...repos.map(r => new Option(`${r.name} (${r.stack})`, r.name)));
-    if (!repos.length) { $("start").disabled = true; fail(`No Python or Java git repos with at least one commit found in ${folder}.`); }
+    $("repo").replaceChildren(new Option("Any task, not code", ""), ...repos.map(r => new Option(`${r.name} (${r.stack})`, r.name)));
+    $("repo").title = `Python and Java repos with a commit in ${folder}`;
+    models = await api("/api/team"); $("repo").onchange();
     await loadRuns();
-    for (const [id, model] of Object.entries(await api("/api/team"))) CAST[id].label.textContent = CAST[id].model = model;
   } catch (e) { fail(e.message); }
   if (wanted) open(wanted);
 })();

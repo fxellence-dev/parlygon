@@ -187,3 +187,9 @@ def test_referee_can_have_its_own_model(run, monkeypatch):
     monkeypatch.setattr(graph, "build", lambda saver, runs, llm: build(saver, runs, lambda r: seats.append(r) or llm(r)))
     run([AIMessage("plan"), FINE, TEST, OK, SOUND, BAD, OK, CODE_WRONG, GOOD, OK, AIMessage("No problems found.")], [True, True])
     assert seats.count("referee") == 1 and seats.count("checker") == 1
+
+
+def test_going_in_circles_ends_in_an_answer(run):
+    look = AIMessage("", tool_calls=[{"name": "read_file", "args": {"path": "missing.py"}, "id": "1"}])
+    result, _ = run([AIMessage("plan"), FINE, TEST, OK, look, look, look, SOUND, GOOD, OK, FINE], [True, True])
+    assert result["status"].startswith("done")

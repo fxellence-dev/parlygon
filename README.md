@@ -1,7 +1,7 @@
 # AgentTeam
 
-A local coding team. It turns a task on a git repo into a tested branch, using Ollama models only.
-Supported stacks: Python (pytest) and Java (Maven, JUnit).
+A local team of agents, using Ollama models only. It turns a coding task on a git repo into a tested branch, and any
+other task into a report whose every figure can be traced. Supported stacks: Python (pytest) and Java (Maven, JUnit).
 
 ## Setup
 
@@ -17,6 +17,7 @@ The VM mounts only `.runs`. Do not start this profile without `--mount`: Colima 
 
     uv run agentteam app
     uv run agentteam deliver ../my-repo "Add ..."
+    uv run agentteam research "Plan 3 days in Lisbon ..."
     uv run agentteam resume <run id>
 
 The repo needs a commit and at least one passing test. You approve the plan, any new libraries, then the diff. The result is a
@@ -26,6 +27,20 @@ model call, tool call and block is in the `audit` table of `.runs/<run id>/state
 Models run locally. Libraries come from the internet: existing ones at the start of a run, new ones only after
 you approve the change to the dependency file. Agent-written code always runs offline.
 Agents cannot change existing tests or other build configuration.
+
+## Tasks that are not code
+
+The steps are the same: plan, challenge, checks agreed before the work, your approval, work, checking, review, your
+approval. Code instead of a model decides whether a figure may stay in the report: it must be in an exact quote from a
+page, in a sum that code worked out, or in your task, or its line must say "estimate". Then the Checker, who sees only
+the report and its evidence, grades it against the agreed checks. The result is `.runs/<run id>/report.md`.
+
+Without setup the team searches Wikivoyage and Wikipedia. For the whole web, set a Tavily key before starting the app:
+
+    export TAVILY_API_KEY=...
+
+Search words leave this computer, nothing else does. Searches with email addresses or long numbers are refused.
+A quote proves that a page says something, not that it is true or still current.
 
 ## Test
 

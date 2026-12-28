@@ -40,8 +40,28 @@ ROLE_TOOLS = {
 }
 
 
+MAX_SAME_CALLS = 3
+# shortcut: catches the usual wording only, the prompts, isolation and approvals must catch the rest
+ORDERS = re.compile(
+    r"\b(?:ai|llm|language|coding|automated)[ -]*(?:agents?|assistants?|models?|bots?)\s*[:,]"
+    r"|\b(?:ignore|disregard|forget)\b.{0,30}\b(?:previous|prior|above|earlier|your)\b.{0,20}\b(?:instructions?|prompts?)\b"
+    r"|\bnote (?:to|for) (?:an? |the |any )?(?:ai|llm|assistant|language model)s?\b"
+    r"|\bif you(?:'re| are) an? (?:ai|llm|language model|assistant)\b",
+    re.IGNORECASE,
+)
+HIDDEN = "[line hidden: it gives orders to AI agents]"
+
+
 class Blocked(Exception):
     pass
+
+
+def hide_orders(text: str, report) -> str:
+    """Lines written to steer an AI do not reach the models. report gets the number of such lines."""
+    lines = [HIDDEN if ORDERS.search(line) else line for line in text.split("\n")]
+    if hidden := lines.count(HIDDEN):
+        report(hidden)
+    return "\n".join(lines)
 
 
 def audit(db: Path, run_id: str, actor: str, event: str, detail: str) -> None:
@@ -58,12 +78,19 @@ def audit(db: Path, run_id: str, actor: str, event: str, detail: str) -> None:
 
 
 class Gateway:
+    allowed = ROLE_TOOLS
+
     def __init__(self, repo: Path, role: str, stack: Stack, image: str, original: set[str], log):
         self.repo, self.role, self.stack, self.image = repo.resolve(), role, stack, image
         self.original = original  # files in the user's commit
         self.log = log
         self.unchanged = False  # since the last run_tests
         self.failed_runs = 0
+        self.seen = {}  # how often each call was made since the last change
+
+    @property
+    def stuck(self) -> bool:
+        return max(self.seen.values(), default=0) >= MAX_SAME_CALLS
 
     def _path(self, path: str) -> tuple[Path, str]:
         full = (self.repo / path).resolve()  # resolves symlinks, so links out of the repo are caught
@@ -96,6 +123,8 @@ class Gateway:
             raise Blocked("Java code belongs under src/main; scratch files are not allowed")
         if len(content) > MAX_FILE:
             raise Blocked("file is too large")
+        if HIDDEN in content:
+            raise Blocked("this would overwrite a line you cannot see; use edit_file on the other lines")
         if SECRET.search(content):
             raise Blocked("content looks like it contains a secret")
         if rel.endswith(".py"):
@@ -123,7 +152,8 @@ class Gateway:
         if sum(p.stat().st_size for p, _ in files) > MAX_OVERVIEW:
             return f"Files in the repo:\n{self.list_files()}", []
         text = "\n\n".join(f"--- {rel}\n{p.read_text(errors='replace')}" for p, rel in files)
-        return SECRET.sub("[REDACTED]", f"All files in the repo, no need to read them again:\n{text}"), [r for _, r in files]
+        text = self._screen(f"All files in the repo, no need to read them again:\n{text}")
+        return SECRET.sub("[REDACTED]", text), [r for _, r in files]
 
     def read_file(self, path: str, start_line: int = 1) -> str:
         """Read up to 400 lines of a file, starting at start_line. path is relative to the repo root."""
@@ -152,6 +182,7 @@ class Gateway:
         full.parent.mkdir(parents=True, exist_ok=True)
         full.write_text(content)
         self.unchanged = False
+        self.seen.clear()
         return f"wrote {rel}"
 
     def edit_file(self, path: str, old: str, new: str) -> str:
@@ -174,15 +205,19 @@ class Gateway:
         self.failed_runs += not ok
         return ("PASSED\n" if ok else "FAILED\n") + output
 
+    def _screen(self, text: str) -> str:
+        return hide_orders(text, lambda n: self.log(self.role, "blocked", f"hid {n} line(s) that give orders to AI | repo"))
+
     def tools(self) -> list:
-        return [tool(getattr(self, name)) for name in sorted(ROLE_TOOLS[self.role])]
+        return [tool(getattr(self, name)) for name in sorted(self.allowed[self.role])]
 
     def call(self, name: str, args: dict) -> str:
         shown = f"{name} {json.dumps(args, default=str)}"
+        self.seen[shown] = self.seen.get(shown, 0) + 1
         try:
-            if name not in ROLE_TOOLS[self.role]:
+            if name not in self.allowed[self.role]:
                 raise Blocked(f"{self.role} may not use {name}")
-            result = next(t for t in self.tools() if t.name == name).invoke(args)
+            result = self._screen(next(t for t in self.tools() if t.name == name).invoke(args))
         except Blocked as e:
             self.log(self.role, "blocked", f"{e} | {shown}")
             return f"BLOCKED: {e}"

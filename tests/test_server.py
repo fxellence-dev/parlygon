@@ -48,7 +48,7 @@ def test_start_wait_and_reject(client):
     url = f"/api/runs/{run_id}/continue"
     assert client.post(url, json={"question": "an older question", "approve": True}).status_code == 409
     assert client.post(url, json={"question": state["question"], "approve": False}).status_code == 200
-    assert settle(run_id) == {"status": "finished", "result": "rejected at plan"}
+    assert settle(run_id) == {"status": "finished", "result": "rejected at plan", "report": ""}
     assert client.get("/api/runs").json() == [{"id": run_id, "task": "add vat"}]
     assert {"challenger", "human"} <= {e["actor"] for e in server.events(server.RUNS / run_id)}
 
@@ -111,3 +111,10 @@ def test_live_state_and_models(client):
     settle(run_id)
     live = json.loads((server.RUNS / run_id / "live.json").read_text())
     assert live["actor"] == "challenger" and live["text"] == "No objections."
+
+
+def test_a_task_without_a_repo(client):
+    run_id = client.post("/api/runs", json={"task": "a trip to Lisbon"}).json()["id"]
+    state = settle(run_id)
+    assert state["question"] == "Approve this plan?" and "How the result will be checked" in state["content"]
+    assert client.get(f"/api/runs/{run_id}/report").status_code == 404

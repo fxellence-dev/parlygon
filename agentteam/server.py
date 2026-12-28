@@ -15,7 +15,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
-from . import stacks
+from . import research, stacks
 from .cli import RUNS, has_commit, start, try_lock
 from .gateway import audit
 from .graph import MODELS, Stopped, build
@@ -40,7 +40,7 @@ async def local_only(request: Request, call_next):
 
 
 def find_run(run_id: str) -> Path:
-    if not re.fullmatch(r"[0-9a-f]{8}", run_id) or not (RUNS / run_id / "git").is_dir():
+    if not re.fullmatch(r"[0-9a-f]{8}", run_id) or not (RUNS / run_id).is_dir():
         raise HTTPException(404, "unknown run")
     return RUNS / run_id
 
@@ -81,7 +81,8 @@ def snapshot(run_dir: Path) -> dict:
     if state.interrupts:
         return {"status": "waiting", **state.interrupts[0].value}
     if state.values.get("status"):
-        return {"status": "finished", "result": state.values["status"]}
+        done = state.values["status"].startswith("done")
+        return {"status": "finished", "result": state.values["status"], "report": state.values.get("report", "") if done else ""}
     return {"status": "paused"}
 
 
@@ -111,7 +112,7 @@ def launch(run_dir: Path, lock, payload) -> None:
 
 
 class NewRun(BaseModel):
-    repo: str
+    repo: str = ""  # empty for a task that is not code
     task: str = Field(min_length=3, max_length=8000)
 
 
@@ -148,10 +149,10 @@ def list_runs():
 
 @app.post("/api/runs")
 def new_run(body: NewRun):
-    if body.repo not in repos():
+    if body.repo and body.repo not in repos():
         raise HTTPException(400, "Choose one of the listed repos")
     try:
-        payload = start(REPOS / body.repo, body.task, RUNS)
+        payload = start(REPOS / body.repo, body.task, RUNS) if body.repo else research.start(body.task, RUNS)
     except (ValueError, RuntimeError) as e:
         raise HTTPException(400, str(e)) from e
     except subprocess.CalledProcessError as e:
@@ -176,6 +177,14 @@ def continue_run(run_id: str, body: Answer):
         raise
     launch(run_dir, lock, Command(resume=body.approve) if state["status"] == "waiting" else None)
     return {"ok": True}
+
+
+@app.get("/api/runs/{run_id}/report")
+def report(run_id: str):
+    file = find_run(run_id) / "report.md"
+    if not file.is_file():
+        raise HTTPException(404, "no report yet")
+    return FileResponse(file, media_type="text/markdown", filename=f"report-{run_id}.md")
 
 
 @app.post("/api/runs/{run_id}/stop")
