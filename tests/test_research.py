@@ -29,7 +29,7 @@ def test_every_figure_needs_backing(desk):
     good = "## Day 1 at 10:30\nTrams cost €7.25 [S1], so €43.50 in all [C1], under 600.\n2. About €90 for dinner (estimate)"
     assert desk.problems(good) == {}
     for bad in ("Trams cost €8.25 [S1]", "Trams cost €7.25", "Dinner is €9", "Dinner is 90", "It is so [S7]",
-                "€43.50 for http://evil.example [C1]", "About 80% like it [S1]"):  # fmt: skip
+                "€43.50 for http://evil.example [C1]", "About 80% like it [S1]", "The castle (free) is near"):  # fmt: skip
         assert desk.problems(bad), bad
 
 

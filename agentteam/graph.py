@@ -160,7 +160,7 @@ def build(saver, runs: Path, llm=ollama):
     def agent(s: State, role: str, request: str, job: str = "") -> str:
         if s.get("kind") == "research":
             gate = research.Desk(run_dir(s), role, s["task"], log(s), job)
-            system = research.COMMON.format(today=date.today()) + research.PROMPTS[job or role]
+            system = research.COMMON.format(today=f"{date.today():%A %-d %B %Y}") + research.PROMPTS[job or role]
         else:
             stack = stacks.by_name(s["stack"])
             gate = Gateway(run_dir(s) / "repo", role, stack, s["image"], set(s["original"]), log(s))

@@ -79,6 +79,7 @@ def audit(db: Path, run_id: str, actor: str, event: str, detail: str) -> None:
 
 class Gateway:
     allowed = ROLE_TOOLS
+    max_same_calls = MAX_SAME_CALLS
 
     def __init__(self, repo: Path, role: str, stack: Stack, image: str, original: set[str], log):
         self.repo, self.role, self.stack, self.image = repo.resolve(), role, stack, image
@@ -90,7 +91,7 @@ class Gateway:
 
     @property
     def stuck(self) -> bool:
-        return max(self.seen.values(), default=0) >= MAX_SAME_CALLS
+        return max(self.seen.values(), default=0) >= self.max_same_calls
 
     def _path(self, path: str) -> tuple[Path, str]:
         full = (self.repo / path).resolve()  # resolves symlinks, so links out of the repo are caught
