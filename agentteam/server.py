@@ -15,10 +15,11 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
-from . import research, stacks
+from . import graph, research, settings, stacks, team
 from .cli import RUNS, has_commit, start, try_lock
-from .gateway import audit
-from .graph import MODELS, Stopped, build
+from .gateway import ROLE_TOOLS, SECRET, audit
+from .graph import Stopped
+from .team import build
 
 PORT = 8765
 APP = Path(__file__).resolve().parents[1]
@@ -45,12 +46,16 @@ def find_run(run_id: str) -> Path:
     return RUNS / run_id
 
 
+def projects() -> Path:
+    return Path(settings.settings().get("projects") or REPOS)
+
+
 def repos() -> dict[str, dict]:
-    found = {}
-    for path in sorted(REPOS.iterdir()):
+    found, folder = {}, projects()
+    for path in sorted(folder.iterdir()) if folder.is_dir() else []:
         if path == APP:  # its own tests need Docker, so they cannot pass inside the sandbox
             continue
-        if (path / ".git").exists() and path.resolve().parent == REPOS and has_commit(path):
+        if (path / ".git").exists() and path.resolve().parent == folder and has_commit(path):
             try:
                 found[path.name] = {"name": path.name, "stack": stacks.detect(path).name}
             except ValueError:
@@ -98,8 +103,8 @@ def work(run_dir: Path, lock, payload) -> None:
     try:
         with SqliteSaver.from_conn_string(str(db)) as saver:
             build(saver, RUNS).invoke(payload, {"configurable": {"thread_id": run_dir.name}})
-    except Stopped:
-        audit(db, run_dir.name, "system", "stopped", "Stopped by you")
+    except Stopped as e:
+        audit(db, run_dir.name, "system", "stopped", str(e) or "Stopped by you")
     except Exception as e:  # noqa: BLE001 - whatever went wrong, the user must see it in the app
         audit(db, run_dir.name, "system", "error", f"{type(e).__name__}: {e}")
     finally:
@@ -128,12 +133,100 @@ def page():
 
 @app.get("/api/repos")
 def list_repos():
-    return {"folder": str(REPOS), "repos": list(repos().values())}
+    return {"folder": str(projects()), "repos": list(repos().values())}
 
 
-@app.get("/api/team")
-def team():
-    return MODELS
+class Changes(BaseModel):
+    """Only what is given changes. An empty text goes back to the default, or removes a key."""
+
+    models: dict[str, str] = {}
+    keys: dict[str, str] = {}
+    cloud_limit: int | None = Field(None, ge=0, le=100_000_000)
+    projects: str | None = None
+
+
+offered = set()  # what the providers listed last, so nobody can set a model that does not exist
+
+
+@app.get("/api/settings")
+def show_settings():
+    """Keys never leave the server, only where they come from."""
+    now = settings.settings()
+    where = {name: "saved" if now["keys"].get(name) else "terminal" if settings.key(name) else "" for name in settings.KEYS}
+    return {"models": {seat: team.model_for(seat) for seat in graph.MODELS}, "defaults": graph.MODELS, "judged_by": graph.JUDGED_BY,
+            "keys": where, "cloud_limit": now["cloud_limit"], "projects": str(projects())}  # fmt: skip
+
+
+@app.get("/api/providers")
+def providers():
+    found = team.available()
+    offered.update(m for p in found for m in p["models"])
+    return found
+
+
+@app.post("/api/settings")
+def change_settings(body: Changes):
+    with settings.changing:
+        now = settings.settings()
+        for seat, model in body.models.items():
+            if seat not in graph.MODELS or (model and model not in offered | {graph.MODELS[seat]}):
+                raise HTTPException(400, "That model is not available. Check the providers again.")
+            now["models"][seat] = model
+        for name, value in body.keys.items():
+            if name not in settings.KEYS or not re.fullmatch(r"[\x21-\x7e]{0,500}", value.strip()):
+                raise HTTPException(400, "That does not look like a key")
+            now["keys"][name] = value.strip()
+        if body.cloud_limit is not None:
+            now["cloud_limit"] = body.cloud_limit
+        if body.projects is not None:
+            folder = Path(body.projects.strip()).expanduser()
+            if body.projects.strip() and not (folder.is_absolute() and folder.is_dir()):
+                raise HTTPException(400, "That folder does not exist. Give the full path.")
+            now["projects"] = str(folder.resolve()) if body.projects.strip() else ""
+        now["models"] = {k: v for k, v in now["models"].items() if v}
+        now["keys"] = {k: v for k, v in now["keys"].items() if v}
+        settings.write(settings.FILE, now)
+    return show_settings()
+
+
+class Note(BaseModel):
+    role: str
+    text: str = Field(min_length=1, max_length=1000)
+    run: str = ""  # empty: for every run until it is removed
+
+
+class Unwanted(BaseModel):
+    """Empty fields mean all of them."""
+
+    role: str = ""
+    id: str = ""
+    run: str = ""
+
+
+@app.get("/api/notes")
+def list_notes(run: str = ""):
+    always = settings.notes(RUNS)
+    return [{**n, "always": n in always} for n in settings.notes(RUNS, find_run(run).name if run else "")]
+
+
+@app.post("/api/notes")
+def add_note(body: Note):
+    if body.role not in ROLE_TOOLS or not body.text.strip():
+        raise HTTPException(400, "Write an instruction for one of the agents")
+    if SECRET.search(body.text):
+        raise HTTPException(400, "That looks like it contains a secret. Agents never need one.")
+    try:
+        settings.add_note(find_run(body.run) if body.run else RUNS, body.role, body.text.strip())
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    return list_notes(body.run)
+
+
+@app.post("/api/notes/remove")
+def remove_notes(body: Unwanted):
+    for folder in [RUNS, find_run(body.run)] if body.run else [RUNS]:
+        settings.remove_notes(folder, body.role, body.id)
+    return list_notes(body.run)
 
 
 @app.get("/api/runs")
@@ -152,7 +245,7 @@ def new_run(body: NewRun):
     if body.repo and body.repo not in repos():
         raise HTTPException(400, "Choose one of the listed repos")
     try:
-        payload = start(REPOS / body.repo, body.task, RUNS) if body.repo else research.start(body.task, RUNS)
+        payload = start(projects() / body.repo, body.task, RUNS) if body.repo else research.start(body.task, RUNS)
     except (ValueError, RuntimeError) as e:
         raise HTTPException(400, str(e)) from e
     except subprocess.CalledProcessError as e:

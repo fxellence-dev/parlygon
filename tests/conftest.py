@@ -4,6 +4,16 @@ from pathlib import Path
 
 import pytest
 
+from agentteam import settings
+
+
+@pytest.fixture(autouse=True)
+def own_settings(tmp_path, monkeypatch):
+    """Never the user's own file or keys."""
+    monkeypatch.setattr(settings, "FILE", tmp_path / "config" / "settings.json")
+    for name in settings.KEYS.values():
+        monkeypatch.delenv(name, raising=False)
+
 
 @pytest.fixture
 def demo(tmp_path):

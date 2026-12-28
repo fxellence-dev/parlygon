@@ -7,7 +7,6 @@ import ast
 import html
 import json
 import operator
-import os
 import re
 import threading
 import time
@@ -23,6 +22,7 @@ from langchain_core.tools import tool
 from langgraph.types import interrupt
 
 from .gateway import SECRET, Blocked, Gateway, hide_orders
+from .settings import key, notes
 
 MAX_ATTEMPTS = 3
 MAX_READING = 60_000  # characters of pages per turn, about half of the models' context
@@ -125,9 +125,9 @@ def wiki(host: str, **query) -> dict:
 
 def find_pages(query: str) -> list[dict]:
     """Titles, addresses and short extracts. text is None if the page still has to be loaded."""
-    if key := os.environ.get("TAVILY_API_KEY"):
+    if token := key("tavily"):
         body = {"query": query, "max_results": 5, "include_raw_content": True}
-        hits = fetch("https://api.tavily.com/search", body, Authorization=f"Bearer {key}")["results"]
+        hits = fetch("https://api.tavily.com/search", body, Authorization=f"Bearer {token}")["results"]
         return [{"title": h["title"], "url": h["url"], "about": h["content"], "text": h.get("raw_content") or h["content"]}
                 for h in hits]  # fmt: skip
     return [
@@ -350,6 +350,10 @@ def passed(verdict: str) -> bool:
 def nodes(agent, log, run_dir) -> list:
     """The steps that differ from coding. Planning, approval, the audit log and Stop are shared."""
 
+    def given(s):
+        """Figures the user gave, in the task or in an instruction to an agent, need no other source."""
+        return "\n".join([s["task"], *(n["text"] for n in notes(run_dir(s).parent, s["run_id"]))])
+
     def checks(s):
         request = f"Task:\n{s['task']}\n\nPlan:\n{s['plan']}"
         listed = ""
@@ -365,7 +369,7 @@ def nodes(agent, log, run_dir) -> list:
         request = f"Task:\n{s['task']}\n\nPlan:\n{s['plan']}\n\nThe report must pass these checks:\n{s['checks']}"
         if s["feedback"]:
             request += f"\n\nYour last report:\n{s['report']}\n\nIt is not accepted yet:\n{s['feedback']}\n\nCorrect that and reply with the complete report."  # fmt: skip
-        desk = Desk(run_dir(s), "checker", s["task"], log(s))
+        desk = Desk(run_dir(s), "checker", given(s), log(s))
         if not s["feedback"] or s["grades"] or not desk.found["quotes"]:  # not if only the writing was wrong
             agent(s, "coder", request, "researcher")
         report = agent(s, "coder", request, "writer").strip()
@@ -374,7 +378,7 @@ def nodes(agent, log, run_dir) -> list:
             return {**update, "feedback": "You gave no report."}
         if SECRET.search(report):
             return {**update, "status": "stopped: the report looks like it contains a secret"}
-        desk = Desk(run_dir(s), "checker", s["task"], log(s))  # again, now with what was found
+        desk = Desk(run_dir(s), "checker", given(s), log(s))  # again, now with what was found
         lines = report.splitlines()
         problems = [f"- {why}: {lines[n].strip()[:160]}" for n, why in desk.problems(report).items()]
         log(s)("system", "tests", "failed\n" + "\n".join(problems) if problems else "passed")
@@ -392,7 +396,7 @@ def nodes(agent, log, run_dir) -> list:
 
     def approve_report(s):
         report, used = s["report"], used_tags(s["report"])
-        desk = Desk(run_dir(s), "checker", s["task"], log(s))
+        desk = Desk(run_dir(s), "checker", given(s), log(s))
         guesses = sum(1 for line in report.splitlines() if OPEN_LABEL.search(line))
         wrong = desk.problems(report)
         report = "\n".join(f"{line} **⚠ nothing backs this up**" if n in wrong else line for n, line in enumerate(report.splitlines()))

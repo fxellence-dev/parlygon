@@ -9,7 +9,8 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
 from . import research
-from .graph import Stopped, build, git
+from .graph import Stopped, git
+from .team import build
 
 RUNS = Path(__file__).resolve().parent.parent / ".runs"  # the only folder the Colima VM can see
 
@@ -103,8 +104,8 @@ def main() -> int:
             result = graph.invoke(payload, config)
             while result.get("__interrupt__"):
                 result = graph.invoke(Command(resume=ask(result["__interrupt__"][0].value)), config)
-        except (EOFError, KeyboardInterrupt, Stopped):
-            print(f"\nPaused. Continue with: uv run agentteam resume {run_id}", file=sys.stderr)
+        except (EOFError, KeyboardInterrupt, Stopped) as e:
+            print(f"\n{e}\nPaused. Continue with: uv run agentteam resume {run_id}", file=sys.stderr)
             return 130
     lock.close()
     print(result["status"])

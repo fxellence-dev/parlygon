@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage, AIMessageChunk
 
-from agentteam import graph, sandbox, server
+from agentteam import graph, sandbox, server, settings, team
 
 
 @pytest.fixture
@@ -106,7 +106,7 @@ def test_stop_and_continue(client, monkeypatch):
 
 
 def test_live_state_and_models(client):
-    assert client.get("/api/team").json() == graph.MODELS
+    assert client.get("/api/settings").json()["models"] == graph.MODELS
     run_id = client.post("/api/runs", json={"repo": "python-demo", "task": "add vat"}).json()["id"]
     settle(run_id)
     live = json.loads((server.RUNS / run_id / "live.json").read_text())
@@ -118,3 +118,67 @@ def test_a_task_without_a_repo(client):
     state = settle(run_id)
     assert state["question"] == "Approve this plan?" and "How the result will be checked" in state["content"]
     assert client.get(f"/api/runs/{run_id}/report").status_code == 404
+
+
+def test_settings_keep_keys_to_themselves(client, monkeypatch):
+    offer = [{"id": "local", "name": "On this Mac", "models": ["small:1b"], "problem": ""}]
+    monkeypatch.setattr(team, "available", lambda: offer)
+    monkeypatch.setattr(server, "offered", set())
+    assert client.post("/api/settings", json={"models": {"coder": "small:1b"}}).status_code == 400  # nobody offered it yet
+    assert client.get("/api/providers").json() == offer
+    shown = client.post("/api/settings", json={"models": {"coder": "small:1b"}, "keys": {"tavily": "tvly-very-private"}})
+    assert shown.json()["models"]["coder"] == "small:1b" and shown.json()["keys"]["tavily"] == "saved"
+    assert "very-private" not in shown.text + client.get("/api/settings").text
+    assert settings.key("tavily") == "tvly-very-private" and settings.FILE.stat().st_mode & 0o777 == 0o600
+    client.post("/api/settings", json={"models": {"coder": ""}, "keys": {"tavily": ""}})
+    assert team.model_for("coder") == graph.MODELS["coder"] and not settings.key("tavily")
+    assert client.post("/api/settings", json={"models": {"boss": ""}}).status_code == 400
+    assert client.post("/api/settings", json={"projects": "/no/such/folder"}).status_code == 400
+
+
+def test_instructions_reach_only_their_agent_until_removed(client, monkeypatch):
+    seen = []
+
+    class Model:
+        def bind_tools(self, tools):
+            return self
+
+        def stream(self, messages):
+            seen.append(messages[0].content)
+            yield AIMessage("No objections.")
+
+    monkeypatch.setattr(server, "build", lambda saver, runs: graph.build(saver, runs, lambda role: Model()))
+    add = lambda **note: client.post("/api/notes", json=note)
+    assert add(role="planner", text="Prefer one file").status_code == 200
+    assert add(role="planner", text="key sk-" + "a" * 30).status_code == 400
+    assert add(role="boss", text="hello").status_code == 400
+    run_id = client.post("/api/runs", json={"repo": "python-demo", "task": "add vat"}).json()["id"]
+    settle(run_id)
+    planner, challenger = seen[:2]
+    assert "Prefer one file" in planner and "Prefer one file" not in challenger
+    assert "told" in {e["event"] for e in server.events(server.RUNS / run_id)}
+
+    add(role="coder", text="Only here", run=run_id)
+    assert [n["text"] for n in client.get("/api/notes").json()] == ["Prefer one file"]
+    both = client.get(f"/api/notes?run={run_id}").json()
+    assert [(n["text"], n["always"]) for n in both] == [("Prefer one file", True), ("Only here", False)]
+    left = client.post("/api/notes/remove", json={"role": "planner", "id": both[0]["id"], "run": run_id}).json()
+    assert [n["text"] for n in left] == ["Only here"]
+    assert client.post("/api/notes/remove", json={"run": run_id}).json() == []
+
+
+def test_cloud_models_stop_at_the_limit(client, monkeypatch):
+    settings.write(settings.FILE, {"cloud_limit": 100})
+
+    class Model:
+        def bind_tools(self, tools, **choice):
+            return self
+
+        def stream(self, messages):
+            yield AIMessage("a plan", usage_metadata={"input_tokens": 90, "output_tokens": 20, "total_tokens": 110})
+
+    monkeypatch.setattr(server, "build", lambda s, r: graph.build(s, r, lambda role: Model(), lambda seat: "claude:x"))
+    run_id = client.post("/api/runs", json={"repo": "python-demo", "task": "add vat"}).json()["id"]
+    assert settle(run_id) == {"status": "paused"}
+    last = server.events(server.RUNS / run_id)[-1]
+    assert last["event"] == "stopped" and "110 cloud tokens" in last["detail"]

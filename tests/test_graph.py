@@ -175,10 +175,7 @@ def test_endless_garbled_answers_end_the_turn(run):
 
 def test_no_one_is_judged_by_their_own_family():
     family = {role: model[:4] for role, model in graph.MODELS.items()}
-    judged_by = [("planner", "challenger"), ("tester", "checker"), ("coder", "tester"), ("coder", "reviewer"),
-                 ("planner", "critic"), ("examiner", "vetting"), ("writer", "grading"), ("researcher", "reviewer")]
-    assert all(family[a] != family[b] for a, b in judged_by)
-    assert family["referee"] not in (family["coder"], family["tester"])
+    assert all(family[a] != family[b] for a, b in graph.JUDGED_BY)
 
 
 def test_referee_can_have_its_own_model(run, monkeypatch):
@@ -194,3 +191,10 @@ def test_going_in_circles_ends_in_an_answer(run):
     look = AIMessage("", tool_calls=[{"name": "read_file", "args": {"path": "missing.py"}, "id": "1"}])
     result, _ = run([AIMessage("plan"), FINE, TEST, OK, look, look, look, SOUND, GOOD, OK, FINE], [True, True])
     assert result["status"].startswith("done")
+
+
+def test_a_cut_off_tool_call_does_not_run(run):
+    half = AIMessage("", tool_calls=[{"name": "write_file", "args": {"path": "tests/test_half.py", "content": "def te"}, "id": "1"}],
+                     response_metadata={"stop_reason": "max_tokens"})  # fmt: skip
+    result, _ = run([AIMessage("plan"), FINE, half, TEST, OK, SOUND, GOOD, OK, FINE], [True, True])
+    assert result["status"].startswith("done") and "test_vat" in result["diff"] and "test_half" not in result["diff"]

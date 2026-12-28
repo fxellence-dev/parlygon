@@ -26,7 +26,7 @@ button:disabled { opacity: .5; cursor: default; }
 
 main { overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; height: 100dvh; }
 header { display: flex; align-items: center; gap: 16px; padding: 18px 24px 0; min-width: 0; min-height: 80px; }
-#steps[hidden] + #fold { margin-left: auto; }
+#steps[hidden] + #setup { margin-left: auto; }
 h1 { margin: 0; font-size: 30px; line-height: 1; }
 #home { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; border-radius: 14px; }
 #name { display: block; font-weight: 800; letter-spacing: -.045em; }
@@ -37,7 +37,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 #home:hover #mark svg { transform: rotate(9deg); } #home:hover #mark svg + svg { transform: scaleX(-1) rotate(9deg); }
 /* the way through a run: who works at each stage, how far we are */
 #steps { display: flex; list-style: none; margin: 0 auto; padding: 0; font-size: 12.5px; }
-#steps li { position: relative; width: 92px; display: grid; justify-items: center; gap: 3px; color: var(--soft); transition: color .4s; }
+#steps li { position: relative; width: 78px; display: grid; justify-items: center; gap: 3px; color: var(--soft); transition: color .4s; }
 #steps li::before { content: ""; position: absolute; z-index: 0; top: 17px; left: -50%; width: 100%; height: 5px; background: var(--table); transition: background .5s; }
 #steps li:first-child::before { display: none; }
 #steps li i { position: relative; z-index: 1; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--table); transition: background .4s, transform .4s; }
@@ -47,7 +47,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 #steps li.done i, #steps li.now i { background: var(--paper); } #steps li.done svg, #steps li.now svg { opacity: 1; }
 #steps li.now i { box-shadow: 0 0 0 4px var(--ink); }
 #steps li.done i::after { content: "✓"; position: absolute; right: -5px; bottom: -3px; width: 17px; height: 17px; border-radius: 50%; background: var(--green); color: #fff; font: 700 11px/17px var(--font); text-align: center; }
-#fold { padding: 9px 16px; white-space: nowrap; }
+#fold, #setup { padding: 9px 16px; white-space: nowrap; }
 
 /* stage */
 #stage { position: relative; min-height: 0; --size: clamp(66px, min(9.5vw, 15vh), 128px); }
@@ -167,16 +167,48 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 #source { position: relative; padding: 16px 56px 18px 32px; background: var(--ink); color: var(--paper); } #source p { margin: 0 0 6px; font-size: 15.5px; overflow-wrap: anywhere; max-height: 24vh; overflow: auto; } #source a { color: #a9c4ff; overflow-wrap: anywhere; }
 #source button { position: absolute; right: 14px; top: 12px; padding: 4px 12px; color: var(--ink); }
 .deciding #before { display: none; }
+
+/* a note stuck to an agent: it has instructions from you */
+.agent .note { position: absolute; right: -4%; top: 2%; width: calc(var(--size) * var(--s, 1) * .3); min-width: 20px; aspect-ratio: 1; display: grid; place-items: center; transform: rotate(9deg);
+  background: linear-gradient(225deg, transparent 26%, #b98a0c 26% 37%, #ffd84d 37%); color: var(--ink); font-size: clamp(11px, calc(var(--size) * var(--s, 1) * .15), 22px); font-weight: 800; font-style: normal; filter: drop-shadow(0 2px 0 #14242b40); }
+.agent:not(.active):hover svg { transform: translateY(-4px); }
+#told { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 8px 8px; font-size: 13.5px; font-weight: 600; } #told button { padding: 4px 12px; font-size: 13px; }
+
+.box { width: min(540px, 94vw); max-height: 92dvh; padding: 0; border: 0; border-radius: 26px; background: var(--paper); color: var(--ink); overflow: hidden; }
+.box::backdrop { background: #14242b8c; } .box[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.box > header { min-height: 0; padding: 16px 16px 16px 24px; gap: 14px; background: var(--c, var(--paper)); color: var(--on, var(--ink)); flex-wrap: nowrap; }
+.box h2 { margin: 0; font-size: 21px; line-height: 1.15; letter-spacing: -.02em; } .box header > div { margin-right: auto; min-width: 0; } .box header p { margin: 2px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+.box > header button { background: var(--paper); color: var(--ink); } .box > section { overflow: auto; padding: 20px 24px 24px; }
+.box input:not([type=radio]), .box textarea, .box select { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 9px 12px; background: #fff; color: var(--ink); font: inherit; }
+.box button { padding: 8px 16px; } .box section button:not(.go) { background: #dae6e8; }
+.box .wrong { color: #8f1b09; font-weight: 600; margin: 10px 0 0; } .box .soft { color: var(--soft); font-size: 13.5px; }
+#face svg { width: 58px; display: block; } #face { flex: none; padding: 5px 5px 0; border-radius: 16px; background: var(--paper); }
+#hello { margin: 0 0 16px; } #agent h3, #settings h3 { margin: 0 0 8px; font-size: 16px; }
+#given { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; }
+#given li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; padding: 11px 10px 11px 15px; border-radius: 4px 14px 14px; background: #ffeea3; overflow-wrap: anywhere; white-space: pre-wrap; }
+#given small { grid-column: 1; color: #57480f; } #given button { grid-row: 1; grid-column: 2; padding: 3px 11px; font-size: 13px; background: #fff8d9; }
+#given .none { display: block; background: #e8eff0; border-radius: 14px; color: var(--soft); white-space: normal; }
+#words { min-height: 78px; max-height: 30vh; resize: vertical; }
+#scope { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; padding: 0; border: 0; } #scope label { display: flex; gap: 7px; align-items: center; padding: 4px 0; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+
+#settings { width: min(980px, 96vw); } #settings > section { display: grid; gap: 30px; }
+#models { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 36px; } #models h4 { margin: 0 0 4px; font-size: 14px; color: var(--soft); font-weight: 600; }
+.seat { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1.25fr); gap: 4px 10px; align-items: center; padding: 6px 0; } .seat > svg { width: 34px; }
+.seat b, .seat small { display: block; line-height: 1.25; } .seat small { color: var(--soft); font-size: 12px; } .seat select { padding: 8px 9px; font-size: 13.5px; text-overflow: ellipsis; }
+.seat em { grid-column: 2 / -1; padding: 3px 10px; border-radius: 8px; font-style: normal; font-size: 12.5px; background: #ffeea3; } .seat em.away { background: #dfe5fb; color: #1c35a8; }
+.key { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 6px 20px; padding: 14px 0; border-top: 2px solid var(--line); } .key p { margin: 0; } .key .row { margin: 0; flex-wrap: nowrap; }
+#settings [data-close] { background: #dae6e8; } .key b { display: block; } .key .ok { color: #0b6446; font-weight: 600; } .key a { color: #1c35a8; }
 #choice { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 #choice button:not(.go) { background: var(--table); }
 .add { color: #0b6446; background: #15795a1c; } .del { color: #a8230f; background: #e5432d1c; } .meta { color: var(--soft); }
 
 /* bottom bar */
 footer { padding: 0 24px 20px; }
-form { display: flex; gap: 10px; align-items: center; background: var(--paper); border-radius: 28px; padding: 10px; }
-form select { border: 0; border-radius: 99px; padding: 10px 14px; background: var(--floor); max-width: 210px; }
-form textarea { flex: 1; min-width: 0; border: 0; resize: none; background: none; padding: 9px 8px; height: 42px; max-height: 130px; field-sizing: content; }
-form textarea::placeholder { color: var(--soft); }
+#form { display: flex; gap: 10px; align-items: center; background: var(--paper); border-radius: 28px; padding: 10px; }
+#form select { border: 0; border-radius: 99px; padding: 10px 14px; background: var(--floor); max-width: 210px; }
+#form textarea { flex: 1; min-width: 0; border: 0; resize: none; background: none; padding: 9px 8px; height: 42px; max-height: 130px; field-sizing: content; }
+#form textarea::placeholder { color: var(--soft); }
 #bar { display: flex; gap: 10px; align-items: center; }
 #status { margin: 0 auto 0 0; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #error { margin: 0 8px 8px; font-weight: 600; color: #8f1b09; }
@@ -209,7 +241,9 @@ aside select { margin: 0 20px 6px; padding: 10px 12px; border: 0; border-radius:
   #reader header { padding: 10px 12px 10px 18px; } #page { padding: 18px 18px 32px; }
   #stage { --size: clamp(48px, 13vw, 80px); } .agent b { font-size: 11px; } .back b { font-size: 9.5px; } .agent small { display: none; } #prop { scale: .7; }
   #talk { width: 66%; } .scene #talk, .deciding #talk { width: 92%; top: 46%; z-index: 5; } #text { max-height: 24vh; }
-  footer { padding: 0 12px 12px; } form { flex-wrap: wrap; } form textarea { flex-basis: 100%; order: -1; } #bar { flex-wrap: wrap; } #status { flex-basis: 100%; }
+  #models { grid-template-columns: 1fr; } .key { grid-template-columns: 1fr; } .box > section { padding: 16px; }
+  #setup { padding: 6px 12px; font-size: 13px; margin-left: auto; } #setup + #fold { margin-left: 0 !important; }
+  footer { padding: 0 12px 12px; } #form { flex-wrap: wrap; } #form textarea { flex-basis: 100%; order: -1; } #bar { flex-wrap: wrap; } #status { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation: none !important; transition: none !important; }
@@ -218,7 +252,7 @@ aside select { margin: 0 20px 6px; padding: 10px 12px; border: 0; border-radius:
 </head>
 <body>
 <main>
-  <header><h1><a id="home" href="./"><span id="mark" aria-hidden="true"></span><span><b id="name"></b><small id="motto">They argue. You decide.</small></span></a></h1><ol id="steps" aria-label="Progress of this run" hidden></ol><button id="fold" aria-controls="side"></button></header>
+  <header><h1><a id="home" href="./"><span id="mark" aria-hidden="true"></span><span><b id="name"></b><small id="motto">They argue. You decide.</small></span></a></h1><ol id="steps" aria-label="Progress of this run" hidden></ol><button id="setup">Settings</button><button id="fold" aria-controls="side"></button></header>
   <section id="stage" aria-label="The team at work">
     <div id="table"></div><div class="disc" id="disc0"></div><div class="disc" id="disc1"></div>
     <svg id="tail" aria-hidden="true"><polygon class="old" points=""/><polygon points=""/></svg>
@@ -239,6 +273,7 @@ aside select { margin: 0 20px 6px; padding: 10px 12px; border: 0; border-radius:
     </div>
   </section>
   <footer>
+    <p id="told" hidden><span></span><button type="button">Clear all instructions</button></p>
     <p id="error" role="alert" hidden></p>
     <form id="form">
       <select id="repo" aria-label="What to work on"></select>
@@ -265,6 +300,35 @@ aside select { margin: 0 20px 6px; padding: 10px 12px; border: 0; border-radius:
   <header><h2 id="title"></h2><button id="shut">Close</button></header>
   <div id="page" tabindex="0"></div>
   <div id="source" role="status" hidden><p></p><a target="_blank" rel="noopener noreferrer"></a><button aria-label="Close source">✕</button></div>
+</dialog>
+
+<dialog id="agent" class="box" aria-labelledby="agentname">
+  <header><span id="face"></span><div><h2 id="agentname"></h2><p id="uses"></p></div><button data-close>Close</button></header>
+  <section>
+    <p id="hello"></p>
+    <h3>Your instructions</h3>
+    <ul id="given"></ul>
+    <form id="tell">
+      <label for="words" class="soft">Add an instruction, or something this agent should know</label>
+      <textarea id="words" required maxlength="1000"></textarea>
+      <fieldset id="scope" aria-label="How long it counts">
+        <label><input type="radio" name="scope" value="run" checked> For this run only</label>
+        <label><input type="radio" name="scope" value=""> For every run, until I remove it</label>
+      </fieldset>
+      <p class="wrong" role="alert" hidden></p>
+      <div class="row"><button class="go">Add instruction</button><button type="button" id="wipe">Clear all</button></div>
+    </form>
+    <p id="when" class="soft"></p>
+  </section>
+</dialog>
+<dialog id="settings" class="box" aria-labelledby="settingsname">
+  <header><div><h2 id="settingsname">Settings</h2><p>Changes count from each agent's next turn.</p></div><button data-close>Close</button></header>
+  <section>
+    <p class="wrong" id="refused" role="alert" hidden></p>
+    <div><h3>Which model each agent uses</h3><p class="soft" id="offer"></p><div id="models"></div><div class="row"><button id="defaults">Use the recommended team</button><button id="again">Check again</button></div></div>
+    <div><h3>Accounts and keys</h3><p class="soft">Kept in a private file on this Mac. A saved key is never shown again, and agents never see it.</p><div id="keys"></div></div>
+    <div><h3>Limits and folders</h3><div id="others"></div></div>
+  </section>
 </dialog>
 
 <script>
@@ -315,7 +379,7 @@ for (const [id, a] of Object.entries(CAST)) {
     <g class="hand r"><circle cx="104" cy="104" r="11" fill="${a.color}" stroke="#b9d3d8" stroke-width="4"/></g></g>
     <g class="dots" fill="#14242b"><circle cx="46" cy="2" r="4.5"/><circle cx="60" cy="2" r="4.5"/><circle cx="74" cy="2" r="4.5"/></g></svg>`;
   el.append(make("b", "", a.name), a.label = make("small"));
-  el.onclick = () => { if (!run) { speak(id, a.hello); mood(id, "talking"); lookAt(id); } };
+  el.onclick = () => { if (id !== "human") return meet(id); if (!run) { speak(id, a.hello); mood(id, "talking"); lookAt(id); } };
   $("stage").append(el);
   seat(id);
 }
@@ -344,6 +408,8 @@ const RESEARCH = {
   reviewer: { name: "Reviewer", hello: "I argue the opposite case: what would make this a bad answer for you?" },
 };
 let kind = "code", models = {};
+const away = model => /^(claude|copilot):/.test(model);
+const nice = model => away(model) ? `${model.slice(model.indexOf(":") + 1)}, ${model.startsWith("copilot") ? "Copilot" : "cloud"}` : model;
 const stepName = i => kind === "research" ? ["Plan", "", "Checks", "Research", "Review", "Report"][i] : STEPS[i][1];
 function setKind(k) {
   kind = k;
@@ -351,7 +417,7 @@ function setKind(k) {
     CAST[id].name = a.name; CAST[id].hello = a.hello; CAST[id].el.querySelector("b").textContent = a.name;
   }
   const seats = k === "research" ? { challenger: "critic", checker: "grading", tester: "examiner", coder: "researcher" } : {};
-  for (const id in CAST) if (models[id]) CAST[id].label.textContent = CAST[id].model = models[seats[id] || id];
+  for (const id in CAST) if (models[id]) CAST[id].label.textContent = CAST[id].model = nice(models[seats[id] || id]);
   CAST.librarian.el.hidden = k === "research";
   [...$("steps").children].forEach((li, i) => { li.lastChild.textContent = stepName(i); li.hidden = !li.lastChild.textContent; });
 }
@@ -567,6 +633,7 @@ function describe(e) {
   if (e.event === "tests") return d.startsWith("passed") ? "All tests pass" : "Tests fail";
   if (e.event === "prepare") return "Getting the project ready and running its existing tests";
   if (e.event === "apply") return `Saved to branch ${d}`;
+  if (e.event === "told") return `Following your instructions: ${d.split("\n").join("; ")}`;
   if (e.event === "step_limit") return "Ran out of steps";
   if (e.event === "error") return `Something broke: ${d}`;
   if (e.actor === "human" && e.event !== "task") return d === "approved" ? `Approved the ${e.event}` : `Rejected the ${e.event}`;
@@ -623,7 +690,7 @@ function card(doing = "", next = "") {
 }
 function startTurn(e) {
   const id = e.actor;
-  let files = [], n = 1; try { let model; ({ files, model, job = "" } = JSON.parse(e.detail)); if (model) CAST[id].label.textContent = CAST[id].model = model; } catch { job = ""; /* runs from before this was recorded */ }
+  let files = [], n = 1; try { let model; ({ files, model, job = "" } = JSON.parse(e.detail)); if (model) CAST[id].label.textContent = CAST[id].model = nice(model); } catch { job = ""; /* runs from before this was recorded */ }
   if (kind === "research") job = "";  // its jobs are the normal turns of these seats
   if (!job) n = turns[id] = (turns[id] || 0) + 1;
   activate(id, job); give(id);
@@ -711,7 +778,8 @@ function act(e) {
     mood(id, "talking"); speak(id, text); return 2000;
   }
   liveMood = "";
-  trail(text, e.event !== "tool" && !text.startsWith("Hid "));
+  trail(text, !["tool", "told"].includes(e.event) && !text.startsWith("Hid "));
+  if (e.event === "told") return 900;
   if (e.event === "blocked") { mood(id, "blocked"); speak(id, text, { working: true }); return 2000; }
   mood(id, "working");
   const args = toolArgs(e.detail), code = args.content || args.new;
@@ -878,7 +946,7 @@ function open(id) {
   home(); setKind("code");  // the run says so itself if it is not code; the task box must not decide
   run = id; history.replaceState(null, "", "#" + id);
   $("form").hidden = true; $("bar").hidden = false; $("status").textContent = "Opening";
-  clearLog(); $("runs").value = id; $("steps").hidden = false;
+  clearLog(); $("runs").value = id; $("steps").hidden = false; loadNotes();
   focus = null; speaker = null; $("who").textContent = "Team"; $("text").textContent = "Taking our seats";
   source = new EventSource(`/api/runs/${id}/events`);
   source.addEventListener("history", m => {  // also sent again after a reconnect
@@ -901,8 +969,8 @@ function home() {
   $("stage").classList.remove("deciding"); $("choice").hidden = $("before").hidden = $("bar").hidden = $("resume").hidden = $("stop").hidden = true; $("form").hidden = false;
   Object.keys(CAST).forEach(id => { mood(id, "", "smile"); CAST[id].el.classList.remove("active"); seat(id); });
   markSteps(-1); $("runs").value = "";
-  $("text").className = ""; $("who").textContent = "The team is ready"; $("text").textContent = "Give us a task below, or click one of us to hear what we do.";
-  $("steps").hidden = true; $("reader").close();
+  $("text").className = ""; $("who").textContent = "The team is ready"; $("text").textContent = "Give us a task below, or click one of us to give instructions.";
+  $("steps").hidden = true; $("reader").close(); loadNotes();
   clearLog(make("li", "none", "The conversation shows up here once the team starts."));
 }
 async function answer(approve) {
@@ -941,14 +1009,140 @@ $("form").onsubmit = async e => {
   } catch (err) { fail(err.message); }
   $("start").disabled = false;
 };
+
+/* ---------- instructions for one agent ---------- */
+let told = [], met = null;
+const over = () => !run || state?.status === "finished";
+function showNotes(list) {
+  told = list;
+  for (const id in CAST) {
+    const n = told.filter(t => t.role === id).length, el = CAST[id].el;
+    el.querySelector(".note")?.remove();
+    if (n) { const i = make("i", "note", n); i.setAttribute("aria-label", `${n} instruction${n > 1 ? "s" : ""} from you`); el.append(i); }
+  }
+  const who = [...new Set(told.map(t => t.role))].map(id => CAST[id].name), last = who.pop();
+  $("told").hidden = !last || !!run;
+  if (last) $("told").firstChild.textContent = who.length ? `${who.join(", ")} and ${last} have your instructions.` : `The ${last} has your instructions.`;
+  if (met) showMet();
+}
+async function loadNotes() {
+  const asked = run;
+  try { const list = await api(`/api/notes?run=${run || ""}`); if (asked === run) showNotes(list); } catch (e) { fail(e.message); }
+}
+function showMet() {
+  const a = CAST[met], mine = told.filter(t => t.role === met);
+  $("agent").style.setProperty("--c", a.color); $("agent").style.setProperty("--on", a.face);
+  $("face").replaceChildren(mini(met)); $("agentname").textContent = a.name; $("uses").textContent = a.model ? `Uses ${a.model}` : "";
+  $("hello").textContent = a.hello;
+  $("given").replaceChildren(...mine.length ? mine.map(t => {
+    const li = make("li", "", t.text), b = make("button", "", "Remove"); b.type = "button"; b.setAttribute("aria-label", `Remove: ${t.text}`);
+    b.onclick = () => change("/api/notes/remove", { role: met, id: t.id, run: run || "" });
+    li.append(b, make("small", "", t.always ? "Every run" : "This run only")); return li;
+  }) : [make("li", "none", "None yet. The agent works from the task alone.")]);
+  $("wipe").hidden = !mine.length; $("scope").hidden = over();
+  $("when").textContent = ["checker", "reviewer", "challenger", "tester"].includes(met) ? `The ${a.name} keeps the others honest. Say what to look at, not what to conclude.`
+    : `Only the ${a.name} reads this, from the next turn on. It cannot change what the agent is allowed to do.`;
+}
+function meet(id) {
+  met = id; $("words").value = ""; $("tell").querySelector(".wrong").hidden = true; showMet(); $("agent").showModal(); $("words").focus();
+}
+async function change(path, body) {
+  const wrong = $("tell").querySelector(".wrong"); wrong.hidden = true;
+  try { showNotes(await api(path, body)); return true; } catch (e) { if (met) { wrong.textContent = e.message; wrong.hidden = false; } else fail(e.message); }
+}
+$("tell").onsubmit = async e => {
+  e.preventDefault();
+  const all = over() || !new FormData($("tell")).get("scope");
+  const body = { role: met, text: $("words").value, run: all ? "" : run };
+  if (await change("/api/notes", body)) { $("words").value = ""; if (run) loadNotes(); }
+};
+$("wipe").onclick = () => change("/api/notes/remove", { role: met, run: run || "" });
+$("told").lastElementChild.onclick = () => change("/api/notes/remove", {});
+$("agent").onclose = () => { met = null; };
+
+/* ---------- settings ---------- */
+let prefs = null, providers = [];
+const JOBS = {
+  code: [["planner", "planner", "Writes the plan"], ["challenger", "challenger", "Argues with the plan"], ["librarian", "librarian", "Adds libraries"], ["tester", "tester", "Writes the tests"],
+    ["checker", "checker", "Recomputes the tests"], ["referee", "checker", "Settles test disputes"], ["coder", "coder", "Writes the code"], ["reviewer", "reviewer", "Reads the change"]],
+  research: [["planner", "planner", "Writes the plan"], ["critic", "challenger", "Argues with the plan"], ["examiner", "tester", "Writes the checks"], ["vetting", "checker", "Checks those checks"],
+    ["researcher", "coder", "Looks things up"], ["writer", "coder", "Writes the report"], ["grading", "checker", "Grades the report"], ["reviewer", "reviewer", "Argues the opposite"]],
+};
+const KEYS = [["claude", "anthropic", "Claude", "An API key from the Claude Console. It is billed per use, apart from a Claude subscription.", "https://platform.claude.com/"],
+  ["copilot", "copilot", "GitHub Copilot", "A fine-grained GitHub token with the Copilot Requests permission. It uses your Copilot plan.", "https://github.com/settings/personal-access-tokens/new"],
+  ["tavily", "tavily", "Tavily web search", "Lets the Researcher search the whole web.", "https://app.tavily.com/"]];
+const family = model => model.slice(away(model) ? model.indexOf(":") + 1 : 0).match(/^[a-z]*/i)[0].toLowerCase();
+const seatName = (seat, id, k) => (k === "research" ? RESEARCH : CODE)[id]?.name || CAST[id].name;
+function showSettings() {
+  const cols = Object.entries(JOBS).map(([k, seats]) => {
+    const col = make("div"); col.append(make("h4", "", k === "code" ? "Coding tasks" : "Any other task"));
+    for (const [seat, id, does] of seats) {
+      const row = make("div", "seat"), words = make("div"), pick = make("select"), now = prefs.models[seat];
+      words.append(make("b", "", seatName(seat, id, k)), make("small", "", does));
+      pick.setAttribute("aria-label", `Model for the ${seatName(seat, id, k)}: ${does}`);
+      const best = prefs.defaults[seat], first = make("optgroup"); first.label = "Recommended"; first.append(new Option(best, best));
+      if (providers.some(p => p.models.includes(best))) pick.append(first);
+      for (const p of providers) if (p.models.length) { const g = make("optgroup"); g.label = p.id === "local" ? p.name : `${p.name} (cloud)`; g.append(...p.models.filter(m => m !== best).map(m => new Option(m.replace(/^(claude|copilot):/, ""), m))); pick.append(g); }
+      if (![...pick.options].some(o => o.value === now)) pick.prepend(new Option(providers.length ? `${nice(now)} (not available)` : nice(now), now));
+      pick.value = now; pick.onchange = () => save({ models: { [seat]: pick.value } });
+      row.append(mini(id), words, pick);
+      if (away(now)) row.append(make("em", "away", "Your task and files are sent to this service"));
+      const same = prefs.judged_by.filter(([maker, judge]) => judge === seat && seats.some(s => s[0] === maker) && family(prefs.models[maker]) === family(now)).map(([maker]) => seats.find(s => s[0] === maker));
+      if (same.length) row.append(make("em", "", `Same model family as the ${[...new Set(same.map(s => seatName(s[0], s[1], k)))].join(" and ")} it checks, so it may miss the same mistakes`));
+      col.append(row);
+    }
+    return col;
+  });
+  $("models").replaceChildren(...cols);
+  const local = providers.find(p => p.id === "local");
+  $("offer").textContent = !providers.length ? "Looking for models" : local.problem || `${local.models.length} models on this Mac can do the work. Different families catch each other's mistakes, so the recommended team is mixed.`;
+  $("keys").replaceChildren(...KEYS.map(([provider, name, label, about, link]) => {
+    const p = providers.find(p => p.id === provider), from = prefs.keys[name], row = make("div", "key"), left = make("div"), right = make("div");
+    const status = !p ? "Checking" : p.problem || (provider === "tavily" ? "Ready" : `Ready, ${p.models.length} models`);
+    left.append(make("b", "", label), make("p", p && !p.problem ? "ok" : "soft", status + (from === "terminal" ? ", key from your terminal" : "")));
+    const line = make("form", "row"), box = make("input"), ok = make("button", "go", "Save");
+    box.type = "password"; box.autocomplete = "off"; box.required = true; box.placeholder = from === "saved" ? "Saved. Paste a new one to replace it" : "Paste it here"; box.setAttribute("aria-label", `Key for ${label}`);
+    line.append(box, ok); line.onsubmit = e => { e.preventDefault(); save({ keys: { [name]: box.value } }, true); };
+    if (from === "saved") { const b = make("button", "", "Remove"); b.type = "button"; b.onclick = () => save({ keys: { [name]: "" } }, true); line.append(b); }
+    const help = make("p", "soft", about + " "), a = make("a", "", "Get one"); a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer"; help.append(a);
+    right.append(line, help); row.append(left, right); return row;
+  }));
+  $("others").replaceChildren(...[["cloud_limit", "Cloud tokens per run", "The run pauses when cloud models have used this many. Models on this Mac don't count.", "number"],
+    ["projects", "Projects folder", "Python and Java repos directly inside this folder can be picked for coding tasks.", "text"]].map(([name, label, about, type]) => {
+    const row = make("div", "key"), left = make("div"), right = make("div"), line = make("form", "row"), box = make("input");
+    left.append(make("b", "", label)); box.type = type; box.value = prefs[name]; box.required = type === "number"; box.min = 0; box.max = 100000000; box.setAttribute("aria-label", label);
+    line.append(box, make("button", "go", "Save")); right.append(line, make("p", "soft", about)); row.append(left, right);
+    line.onsubmit = async e => { e.preventDefault(); if (await save({ [name]: type === "number" ? +box.value : box.value }) && name === "projects") loadRepos().catch(e => fail(e.message)); };
+    return row;
+  }));
+}
+function refuse(text) { $("refused").textContent = text || ""; $("refused").hidden = !text; if (text) $("refused").scrollIntoView({ block: "nearest" }); }
+async function save(body, check) {
+  refuse();
+  try { prefs = await api("/api/settings", body); models = prefs.models; if (!run) setKind(kind); if (check) { providers = []; } showSettings(); if (check) await findModels(); return true; }
+  catch (e) { refuse(e.message); showSettings(); }
+}
+async function findModels() { try { providers = await api("/api/providers"); showSettings(); } catch (e) { refuse(e.message); } }
+$("setup").onclick = async () => {
+  refuse(); $("settings").showModal();
+  try { prefs = await api("/api/settings"); showSettings(); await findModels(); } catch (e) { refuse(e.message); }
+};
+$("again").onclick = () => { providers = []; showSettings(); findModels(); };
+$("defaults").onclick = () => save({ models: Object.fromEntries(Object.keys(prefs.models).map(seat => [seat, ""])) });
+for (const box of document.querySelectorAll(".box")) { box.querySelector("[data-close]").onclick = () => box.close(); box.addEventListener("pointerdown", e => { if (e.target === box) box.close(); }); }
+async function loadRepos() {
+  const { folder, repos } = await api("/api/repos"), picked = $("repo").value;
+  $("repo").replaceChildren(new Option("Any task, not code", ""), ...repos.map(r => new Option(`${r.name} (${r.stack})`, r.name)));
+  $("repo").title = `Python and Java repos with a commit in ${folder}`;
+  if (repos.some(r => r.name === picked)) $("repo").value = picked;
+}
+
 (async () => {
   const wanted = location.hash.slice(1);
   home(); gaze();
   try {
-    const { folder, repos } = await api("/api/repos");
-    $("repo").replaceChildren(new Option("Any task, not code", ""), ...repos.map(r => new Option(`${r.name} (${r.stack})`, r.name)));
-    $("repo").title = `Python and Java repos with a commit in ${folder}`;
-    models = await api("/api/team"); $("repo").onchange();
+    await loadRepos();
+    prefs = await api("/api/settings"); models = prefs.models; $("repo").onchange();
     await loadRuns();
   } catch (e) { fail(e.message); }
   if (wanted) open(wanted);

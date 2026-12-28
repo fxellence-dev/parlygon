@@ -3,6 +3,7 @@
 import itertools
 import json
 import re
+import sqlite3
 import subprocess
 import time
 from datetime import date
@@ -17,6 +18,7 @@ from ollama import ResponseError
 
 from . import research, sandbox, stacks
 from .gateway import SECRET, Gateway, audit, hide_orders
+from .settings import as_prompt, is_cloud, notes, settings
 
 MAX_STEPS = 30
 MAX_GARBLED = 4  # per turn
@@ -35,6 +37,8 @@ ONE_FAMILY = dict(MODELS)  # for comparison: failed 5 of 9 building cases that t
 # Nobody's work is judged by its own model family.
 MODELS |= {**dict.fromkeys(("challenger", "tester", "reviewer", "critic", "examiner", "grading"), "gemma4:26b"),
            "referee": "gpt-oss:20b"}  # fmt: skip
+JUDGED_BY = [("planner", "challenger"), ("tester", "checker"), ("coder", "tester"), ("coder", "reviewer"), ("coder", "referee"),
+             ("tester", "referee"), ("planner", "critic"), ("examiner", "vetting"), ("writer", "grading"), ("researcher", "reviewer")]  # fmt: skip
 DEPENDENCIES = re.compile(r"^\W*dependencies\W*(.*)$", re.IGNORECASE | re.MULTILINE)
 
 COMMON = (
@@ -86,7 +90,7 @@ PROMPTS = {
 
 
 class Stopped(Exception):
-    """The user pressed Stop. The run can continue from its last finished step."""
+    """The user pressed Stop, or a limit was reached. The run can continue from its last finished step."""
 
 
 class State(TypedDict, total=False):
@@ -113,8 +117,8 @@ class State(TypedDict, total=False):
     status: str  # set only when the run is over
 
 
-def ollama(role: str):
-    model = MODELS[role]
+def ollama(role: str, model: str = ""):
+    model = model or MODELS[role]
     return ChatOllama(
         model=model, temperature=0.2, num_ctx=32768, num_predict=8192,
         reasoning=role in ("checker", "challenger", "referee") if model.startswith(("qwen3.5", "gemma4")) else None,
@@ -133,7 +137,7 @@ def git(run_dir: Path, *args: str) -> str:
     return done.stdout
 
 
-def build(saver, runs: Path, llm=ollama):
+def build(saver, runs: Path, llm=ollama, model_for=MODELS.__getitem__):
     def run_dir(s: State) -> Path:
         return runs / s["run_id"]
 
@@ -158,7 +162,29 @@ def build(saver, runs: Path, llm=ollama):
         log(s)("system", "tests", "passed" if ok else f"failed\n{out[-1500:]}")
         return ok, out
 
+    def check_cloud(s: State) -> None:
+        """Cloud models cost money, so a run that goes round in circles must end by itself."""
+        limit, conn = settings()["cloud_limit"], sqlite3.connect(run_dir(s) / "state.db", timeout=30)
+        used = conn.execute("SELECT sum(json_extract(detail, '$.cloud')) FROM audit WHERE event = 'stats'").fetchone()[0] or 0
+        conn.close()
+        if used >= limit:
+            raise Stopped(f"This run used {used:,} cloud tokens, your limit is {limit:,}. Raise it in Settings to continue.")
+
     def agent(s: State, role: str, request: str, job: str = "") -> str:
+        opened = []
+
+        def ask(seat: str):
+            opened.append(llm(seat))
+            return opened[-1]
+
+        try:
+            return turn(s, role, request, job, ask)
+        finally:
+            for model in opened:
+                if hasattr(model, "close"):  # Copilot keeps a process open
+                    model.close()
+
+    def turn(s: State, role: str, request: str, job: str, llm) -> str:
         if s.get("kind") == "research":
             gate = research.Desk(run_dir(s), role, s["task"], log(s), job)
             system = research.COMMON.format(today=f"{date.today():%A %-d %B %Y}") + research.PROMPTS[job or role]
@@ -167,17 +193,24 @@ def build(saver, runs: Path, llm=ollama):
             gate = Gateway(run_dir(s) / "repo", role, stack, s["image"], set(s["original"]), log(s))
             system = COMMON.format(stack=stack.name) + PROMPTS[job or role].format(hint=stack.test_hint)
         seat = job if job in MODELS else role  # the referee may run on another model than the checker
-        tools = gate.tools()
+        told = [n["text"] for n in notes(runs, s["run_id"]) if n["role"] == role]
+        system += as_prompt(told)
+        name, tools = model_for(seat), gate.tools()
         model = llm(seat).bind_tools(tools) if tools else llm(seat)
         overview, seen = gate.overview()
-        log(s)(role, "start", json.dumps({"model": MODELS[seat], "files": seen, "job": job}))
+        log(s)(role, "start", json.dumps({"model": name, "files": seen, "job": job}))
+        if told:
+            log(s)(role, "told", "\n".join(told))
         messages = [SystemMessage(system), HumanMessage(f"{overview}\n\n{request}")]
         garbled = 0
         for steps_left in range(MAX_STEPS, 0, -1):
             if tools and (gate.stuck or steps_left == 1):  # going in circles: an answer is worth more than another call
                 log(s)(role, "step_limit", "no more tools, it has to answer now")
-                model, tools = llm(seat), []
+                # Claude wants to see the tools it used earlier, even if it may not use them again.
+                model, tools = llm(seat).bind_tools(tools, tool_choice={"type": "none"}) if name.startswith("claude:") else llm(seat), []
                 messages.append(HumanMessage("You cannot use tools any more. Give your final answer now, from what you know."))
+            if is_cloud(name):
+                check_cloud(s)
             reply, text, thought, shown = None, "", "", 0.0
             began = time.time()
             show(s, role, "waiting", began)
@@ -200,8 +233,12 @@ def build(saver, runs: Path, llm=ollama):
                 messages.append(HumanMessage("Your last tool call was cut off and could not be read. Make one complete tool"
                                              " call, or reply without a tool."))  # fmt: skip
                 continue
-            tokens = (reply.usage_metadata or {}).get("output_tokens", 0)
-            log(s)(role, "stats", json.dumps({"seconds": round(time.time() - began, 1), "tokens": tokens}))
+            usage = reply.usage_metadata or {}
+            stats = {"seconds": round(time.time() - began, 1), "tokens": usage.get("output_tokens", 0)}
+            log(s)(role, "stats", json.dumps(stats | ({"cloud": usage.get("total_tokens", 0)} if is_cloud(name) else {})))
+            cut = reply.response_metadata.get("stop_reason") in ("max_tokens", "refusal", "schema_enforcement_failed")
+            if cut:
+                log(s)(role, "tool_error", f"the model stopped early: {reply.response_metadata['stop_reason']}")
             messages.append(reply)
             log(s)(role, "model", reply.text or f"{len(reply.tool_calls)} tool call(s)")
             for bad in reply.invalid_tool_calls:
@@ -209,7 +246,9 @@ def build(saver, runs: Path, llm=ollama):
             for call in reply.tool_calls:
                 check_stop(s)
                 show(s, role, "testing" if call["name"] == "run_tests" else "working", time.time())
-                messages.append(ToolMessage(gate.call(call["name"], call["args"]), tool_call_id=call["id"]))
+                # The arguments of a cut-off call may look complete, for example half a file.
+                result = "ERROR: this call was cut off and did not run. Make it again, smaller." if cut else gate.call(call["name"], call["args"])
+                messages.append(ToolMessage(result, tool_call_id=call["id"]))
             if not reply.tool_calls and not reply.invalid_tool_calls:
                 return reply.text
         log(s)(role, "step_limit", f"stopped after {MAX_STEPS} steps")
