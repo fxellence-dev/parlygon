@@ -47,7 +47,8 @@ PROMPTS = {
     " sums must be done, and how the report is laid out. Do not state facts or prices yourself, the researcher looks"
     " them up. Prices for a future date do not exist yet, so ask for the latest known ones and"
     " never adjust them for inflation. Keep everything the user"
-    " asked for, also if it is hard to find. If the task leaves something open, such as dates, budget or place of departure, list your assumption"
+    " asked for, also if it is hard to find. Never add a demand the user did not make, such as a hotel class: with"
+    " a tight budget, plan for what it can pay for. If the task leaves something open, such as dates, budget or place of departure, list your assumption"
     " under 'Assumptions', so that the user can reject it. If a word like 'best' or 'top' can be measured in several"
     " ways, say which measure you use.",
     "critic": "You challenge the planner's plan before any work starts. Speak to the planner directly. Look for"
@@ -281,8 +282,10 @@ class Desk(Gateway):
         text, quote = self._page(page)["text"], plain(quote)
         if not 10 <= len(quote) <= 600:
             raise Blocked("a quote must have 10 to 600 characters: take only the sentence with the fact")
-        if quote not in plain(text):
-            raise Blocked("these exact words are not on that page; copy a passage word for word")
+        if quote not in (words := plain(text)):
+            at = words.find(quote[:20])
+            near = f" The page says: {words[at : at + len(quote) + 60]}" if at >= 0 else ""
+            raise Blocked(f"these exact words are not on that page; copy a passage word for word.{near}")
         n = int(re.sub(r"\D", "", page)) - 1
         entry = {"page": n, "quote": quote}
         if entry not in self.found["quotes"]:

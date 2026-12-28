@@ -43,6 +43,8 @@ def test_quotes_must_be_on_the_page(desk):
     for quote in ("day ticket for all trams costs €1.25", "recommend Hotel Evil.", "hilly"):
         with pytest.raises(Blocked):
             desk.cite("P1", quote)
+    with pytest.raises(Blocked, match="The page says: A day ticket for all trams costs €7.25"):
+        desk.cite("P1", "A day ticket for all trams is €7.25")
     with pytest.raises(Blocked):
         desk.read_page("P2")
 
