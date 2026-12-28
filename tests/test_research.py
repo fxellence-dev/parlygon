@@ -16,7 +16,8 @@ def desk(tmp_path, monkeypatch):
     hits = [{"title": "Lisbon", "url": "https://example.org/lisbon", "about": "City", "text": PAGE}]
     monkeypatch.setattr(research, "find_pages", lambda q: hits)
     events = []
-    d = research.Desk(tmp_path, "coder", "2 people, 3 days, under 600 euros", lambda *a: events.append(a))
+    monkeypatch.setattr(research, "PAUSE", 0)
+    d = research.Desk(tmp_path, "coder", "2 people, 3 days, under 600 euros", lambda *a: events.append(a), "researcher")
     d.events = events
     d.search_web("Lisbon")
     return d
@@ -26,7 +27,7 @@ def test_every_figure_needs_backing(desk):
     assert desk.cite("P1", "day ticket for all trams costs €7.25 per person") == "[S1]"
     assert "[C1]" in desk.calculate("7.25 * 2 * 3")
     good = "## Day 1 at 10:30\nTrams cost €7.25 [S1], so €43.50 in all [C1], under 600.\n2. About €90 for dinner (estimate)"
-    assert desk.problems(good) == []
+    assert desk.problems(good) == {}
     for bad in ("Trams cost €8.25 [S1]", "Trams cost €7.25", "Dinner is €9", "Dinner is 90", "It is so [S7]",
                 "€43.50 for http://evil.example [C1]", "About 80% like it [S1]"):  # fmt: skip
         assert desk.problems(bad), bad
@@ -57,6 +58,12 @@ def test_searches_leak_nothing_personal(desk):
         with pytest.raises(Blocked):
             desk.search_web(query)
     desk.search_web("Lisbon 2027-05-01 2027-05-04")
+    desk.search_web("Lisbon museum fee 2024 2025")
+
+
+def test_the_researcher_cannot_write_and_the_writer_cannot_search(tmp_path):
+    names = lambda job: {t.name for t in research.Desk(tmp_path, "coder", "", print, job).tools()}
+    assert "calculate" not in names("researcher") and names("writer") == {"calculate"} and names("grading") == set()
 
 
 def test_calculator_runs_no_code():
@@ -97,26 +104,28 @@ def call(name, **args):
     return AIMessage("", tool_calls=[{"name": name, "args": args, "id": "1"}])
 
 
+FOUND = AIMessage("Nothing found.")
 START = [AIMessage("plan"), AIMessage("No objections."), AIMessage("1. Sourced: the fare"), AIMessage("VERDICT: OK")]
 
 
 def test_unsourced_report_goes_back_then_is_saved(run):
     quote = "A day ticket for all trams costs €7.25 per person."
     result, report = run(
-        [*START, AIMessage("It costs €9."), call("search_web", query="Lisbon"), call("cite", page="P1", quote=quote),
-         AIMessage("It costs €7.25 [S1]."), AIMessage("1. PASS\nVERDICT: OK"), AIMessage("No problems found.")], [True, True],
+        [*START, call("search_web", query="Lisbon"), call("cite", page="P1", quote=quote), AIMessage("found"),
+         AIMessage("It costs €9 [S4]."), AIMessage("It costs €7.25 [S1]."), AIMessage("1. PASS\nVERDICT: OK"), AIMessage("No problems found.")], [True, True],
     )  # fmt: skip
     assert result["status"] == "done: report saved" and result["attempts"] == 2
     assert quote in report.read_text() and "All checks passed" in report.read_text()
 
 
 def test_failed_checks_are_shown_and_the_user_decides(run):
-    bad = [AIMessage("Take the tram."), AIMessage("1. FAIL no fare\nVERDICT: WRONG")] * research.MAX_ATTEMPTS
+    bad = [FOUND, AIMessage("Take the tram."), AIMessage("1. FAIL no fare\nVERDICT: WRONG")] * research.MAX_ATTEMPTS
     result, report = run([*START, *bad, AIMessage("No fare is given.")], [True, False])
     assert result["status"] == "rejected at report" and not report.exists()
 
 
 def test_failed_checks_come_first_in_the_question(run):
-    bad = [AIMessage("Take the tram."), AIMessage("1. FAIL no fare\nVERDICT: WRONG")] * research.MAX_ATTEMPTS
+    bad = [FOUND, AIMessage("It costs €9 [S1].")] * research.MAX_ATTEMPTS
     result, _ = run([*START, *bad, AIMessage("No fare is given.")], [True])
-    assert "Not all checks passed" in result["__interrupt__"][0].value["content"]
+    content = result["__interrupt__"][0].value["content"]
+    assert content.startswith("> **Do not rely") and "nothing backs this up" in content and "saved page: 0" in content

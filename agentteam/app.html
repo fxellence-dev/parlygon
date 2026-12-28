@@ -275,7 +275,7 @@ function setKind(k) {
   for (const [id, a] of Object.entries(k === "research" ? RESEARCH : CODE)) {
     CAST[id].name = a.name; CAST[id].hello = a.hello; CAST[id].el.querySelector("b").textContent = a.name;
   }
-  const seats = k === "research" ? { tester: "examiner", coder: "researcher" } : {};
+  const seats = k === "research" ? { challenger: "critic", checker: "grading", tester: "examiner", coder: "researcher" } : {};
   for (const id in CAST) if (models[id]) CAST[id].label.textContent = CAST[id].model = models[seats[id] || id];
   CAST.librarian.el.hidden = k === "research";
   [...$("steps").children].forEach((li, i) => { li.textContent = k === "research" ? ["Plan", "", "Checks", "Research", "Review", "Report"][i] : STEPS[i][1]; li.hidden = !li.textContent; });

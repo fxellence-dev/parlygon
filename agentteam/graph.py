@@ -26,10 +26,14 @@ MAX_DISPUTES = 2  # how often tests may be corrected after coding started
 MAX_DIFF_LINES = 800
 MODELS = {
     "planner": "qwen3.5:27b", "challenger": "qwen3.5:27b", "librarian": "qwen3-coder:30b", "tester": "qwen3-coder:30b", "coder": "qwen3-coder:30b", "reviewer": "qwen3.5:27b",
-    "checker": "qwen3.5:27b", "examiner": "qwen3.5:27b", "researcher": "qwen3.5:27b",
+    "checker": "qwen3.5:27b", 
+    # Tasks that are not code. These seats do not think out loud first: it took minutes and sometimes ate the answer.
+    "critic": "qwen3.5:27b", "examiner": "qwen3.5:27b", "vetting": "qwen3.5:27b", "researcher": "qwen3.5:27b",
+    "writer": "qwen3.5:27b", "grading": "qwen3.5:27b",
 }  # fmt: skip
 # Nobody's work is judged by its own model family. Not the default until the evaluation shows it is better.
-MIXED = {**MODELS, "challenger": "gemma4:26b", "tester": "gemma4:26b", "examiner": "gemma4:26b", "reviewer": "gemma4:26b", "referee": "gpt-oss:20b"}
+MIXED = {**MODELS, **dict.fromkeys(("challenger", "tester", "reviewer", "critic", "examiner", "grading"), "gemma4:26b"),
+         "referee": "gpt-oss:20b"}  # fmt: skip
 DEPENDENCIES = re.compile(r"^\W*dependencies\W*(.*)$", re.IGNORECASE | re.MULTILINE)
 
 COMMON = (
@@ -155,7 +159,7 @@ def build(saver, runs: Path, llm=ollama):
 
     def agent(s: State, role: str, request: str, job: str = "") -> str:
         if s.get("kind") == "research":
-            gate = research.Desk(run_dir(s), role, s["task"], log(s))
+            gate = research.Desk(run_dir(s), role, s["task"], log(s), job)
             system = research.COMMON.format(today=date.today()) + research.PROMPTS[job or role]
         else:
             stack = stacks.by_name(s["stack"])
@@ -233,7 +237,7 @@ def build(saver, runs: Path, llm=ollama):
         if not draft.strip():
             return {"status": "stopped: the planner produced no plan"}
         request += f"\n\nPlan:\n{draft}"
-        objections = agent(s, "challenger", request)
+        objections = agent(s, "challenger", request, "critic" if s.get("kind") == "research" else "")
         if not objections.strip() or objections.strip().lower().startswith("no objections"):
             return {"plan": draft}
         request += (

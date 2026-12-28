@@ -215,7 +215,7 @@ class Gateway:
         shown = f"{name} {json.dumps(args, default=str)}"
         self.seen[shown] = self.seen.get(shown, 0) + 1
         try:
-            if name not in self.allowed[self.role]:
+            if name not in {t.name for t in self.tools()}:
                 raise Blocked(f"{self.role} may not use {name}")
             result = self._screen(next(t for t in self.tools() if t.name == name).invoke(args))
         except Blocked as e:

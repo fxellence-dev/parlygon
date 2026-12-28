@@ -175,7 +175,8 @@ def test_endless_garbled_answers_end_the_turn(run):
 
 def test_no_one_is_judged_by_their_own_family():
     family = {role: model[:4] for role, model in graph.MIXED.items()}
-    judged_by = [("planner", "challenger"), ("tester", "checker"), ("coder", "tester"), ("coder", "reviewer")]
+    judged_by = [("planner", "challenger"), ("tester", "checker"), ("coder", "tester"), ("coder", "reviewer"),
+                 ("planner", "critic"), ("examiner", "vetting"), ("writer", "grading"), ("researcher", "reviewer")]
     assert all(family[a] != family[b] for a, b in judged_by)
     assert family["referee"] not in (family["coder"], family["tester"])
 
