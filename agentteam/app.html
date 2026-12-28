@@ -25,12 +25,22 @@ button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
 main { overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; height: 100dvh; }
-header { display: flex; align-items: center; gap: 20px; padding: 18px 24px 0; min-width: 0; }
+header { display: flex; align-items: center; gap: 16px; padding: 18px 24px 0; min-width: 0; min-height: 80px; }
+#steps[hidden] + #fold { margin-left: auto; }
 h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
-#steps { display: flex; gap: 6px; list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 13px; }
-#steps li { padding: 5px 12px; border-radius: 99px; color: var(--soft); transition: background .4s, color .4s; }
-#steps li.done { color: var(--ink); background: var(--table); }
-#steps li.now { background: var(--ink); color: var(--paper); }
+/* the way through a run: who works at each stage, how far we are */
+#steps { display: flex; list-style: none; margin: 0 auto; padding: 0; font-size: 12.5px; }
+#steps li { position: relative; width: 92px; display: grid; justify-items: center; gap: 3px; color: var(--soft); transition: color .4s; }
+#steps li::before { content: ""; position: absolute; z-index: 0; top: 17px; left: -50%; width: 100%; height: 5px; background: var(--table); transition: background .5s; }
+#steps li:first-child::before { display: none; }
+#steps li i { position: relative; z-index: 1; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--table); transition: background .4s, transform .4s; }
+#steps li svg { width: 22px; opacity: .45; transition: opacity .4s; }
+#steps li.done::before, #steps li.now::before { background: var(--ink); }
+#steps li.done, #steps li.now { color: var(--ink); } #steps li.now { font-weight: 700; }
+#steps li.done i, #steps li.now i { background: var(--paper); } #steps li.done svg, #steps li.now svg { opacity: 1; }
+#steps li.now i { box-shadow: 0 0 0 4px var(--ink); }
+#steps li.done i::after { content: "✓"; position: absolute; right: -5px; bottom: -3px; width: 17px; height: 17px; border-radius: 50%; background: var(--green); color: #fff; font: 700 11px/17px var(--font); text-align: center; }
+#fold { padding: 9px 16px; white-space: nowrap; }
 
 /* stage */
 #stage { position: relative; min-height: 0; --size: clamp(66px, min(9.5vw, 15vh), 128px); }
@@ -104,33 +114,53 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
 
 .scene #talk { top: 58%; width: min(48%, 620px); }
 #talk { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); width: min(50%, 600px); z-index: 3; }
-#before { width: fit-content; max-width: 82%; margin: 0 0 14px; padding: 0 16px; border-block: 10px solid #dae6e8; border-radius: 20px; background: #dae6e8; font-size: 13.5px; color: var(--ink);
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+#before { width: fit-content; max-width: 82%; margin: 0 0 14px; padding: 10px 16px 12px; border-radius: 20px; background: #dae6e8; font-size: 13.5px; }
+#before b { display: block; font-size: 12.5px; }
+#before span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #before.right { margin-left: auto; }
-#bubble { background: var(--paper); border-radius: 26px; padding: 18px 22px; }
-#head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; font-size: 13px; color: var(--soft); }
-#head h2 { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+#bubble { background: var(--paper); border-radius: 24px; overflow: hidden; }
+#head { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 12px 8px 20px; font-size: 13px; background: var(--c, var(--ink)); color: var(--on, #fff); transition: background .4s; }
+#head h2 { margin: 0; font-size: 16px; font-weight: 700; }
 #clock { margin-left: auto; font-variant-numeric: tabular-nums; }
-#doing { margin: 0 0 8px; font-size: 18px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
-#trail { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 10px; padding: 0; font-size: 12.5px; }
-#trail li { padding: 3px 10px; border-radius: 99px; background: #dae6e8; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#trail li.bad { background: #e5432d26; }
-#next { margin: 12px 0 0; font-size: 12.5px; color: var(--soft); }
+#wide { padding: 5px 12px; font-size: 12.5px; background: var(--paper); color: var(--ink); } #clock:empty + #wide { margin-left: auto; }
+#say { padding: 16px 20px 18px; }
+#doing { margin: 0 0 10px; font-size: 19px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
+#trail { list-style: none; margin: 0 0 12px; padding: 0; font-size: 13px; color: var(--soft); }
+#trail li { position: relative; padding: 2px 0 2px 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#trail li::before { content: "✓"; position: absolute; left: 3px; font-weight: 700; color: var(--green); }
+#trail li.bad::before { content: "✗"; color: var(--red); }
+#trail li:last-child { color: var(--ink); font-weight: 600; }
+#next { margin: 0; padding: 9px 20px; font-size: 13px; background: #e8eff0; color: var(--soft); }
 #text.thought { color: var(--soft); font-style: italic; }
 .md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
 .md p, .md ul, .md ol, .md pre, .md table { margin: 0 0 8px; } .md h3 { margin: 12px 0 4px; font-size: 1.05em; font-weight: 700; }
 .md ul, .md ol { padding-left: 20px; } .md li { display: list-item !important; padding: 1px 0 !important; } .md code { font: .88em var(--code); background: #dae6e8; border-radius: 5px; padding: 1px 5px; }
 .md pre { font: 12.5px/1.5 var(--code); background: #e8eff0; border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; } .md pre code { background: none; padding: 0; }
 .md table { border-collapse: collapse; font-size: .92em; } .md td, .md th { border: 1px solid var(--line); padding: 3px 8px; text-align: left; }
-#text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 21vh; }
+#text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 27vh; }
 #text.md, #log .md { white-space: normal; }
 #text.code { font: 12.5px/1.5 var(--code); }
 #text.code .md { font: 500 15px/1.45 var(--font); margin-bottom: 14px; }
 .deciding #talk { width: min(58%, 860px); }
 .deciding #text { max-height: 40vh; }
-.deciding #bubble { box-shadow: 0 0 0 5px var(--yellow); }
+.deciding #bubble { box-shadow: 0 0 0 5px var(--yellow); } .deciding #head { background: var(--yellow); color: var(--ink); }
+.md blockquote { margin: 0 0 12px; padding: 12px 16px; border-radius: 12px; background: #e5432d1f; font-weight: 600; } .md hr { border: 0; height: 2px; margin: 24px 0; background: var(--line); }
+.md .warn { padding: 1px 8px; border-radius: 6px; background: var(--red); color: #fff; font-size: .86em; }
+.tag { padding: 0 7px; border-radius: 6px; font-size: .82em; font-weight: 700; line-height: 1.6; background: #2747d91f; color: #1c35a8; vertical-align: 1px; } .tag:hover { background: #2747d93d; }
+
+/* reading view, for whatever is too long for a speech bubble */
+#reader { width: min(900px, 94vw); height: min(94dvh, 1200px); max-height: none; padding: 0; border: 0; border-radius: 26px; background: var(--paper); color: var(--ink); overflow: hidden; }
+#reader[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+#reader::backdrop { background: #14242bb3; }
+#reader header { min-height: 0; padding: 14px 16px 14px 32px; gap: 10px; border-bottom: 2px solid var(--line); } #reader h2 { margin: 0 auto 0 0; font-size: 17px; }
+#reader header button { background: #dae6e8; }
+#page { overflow: auto; padding: 28px 32px 48px; font-size: 16.5px; line-height: 1.6; } #page > .md { max-width: 70ch; margin: 0 auto; }
+#page h3 { margin: 26px 0 8px; font-size: 1.25em; line-height: 1.25; } #page .md p, #page .md ul, #page .md ol { margin-bottom: 14px; } #page td, #page th { padding: 8px 12px; } #page th { background: #e8eff0; }
+#page .md > :first-child { margin-top: 0; } #page table { width: 100%; } #page .lines { font: 13px/1.55 var(--code); white-space: pre-wrap; overflow-wrap: anywhere; }
+#source { position: relative; padding: 16px 56px 18px 32px; background: var(--ink); color: var(--paper); } #source p { margin: 0 0 6px; font-size: 15.5px; overflow-wrap: anywhere; max-height: 24vh; overflow: auto; } #source a { color: #a9c4ff; overflow-wrap: anywhere; }
+#source button { position: absolute; right: 14px; top: 12px; padding: 4px 12px; color: var(--ink); }
 .deciding #before { display: none; }
-#choice { display: flex; gap: 10px; margin-top: 16px; }
+#choice { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 #choice button:not(.go) { background: var(--table); }
 .add { color: #0b6446; background: #15795a1c; } .del { color: #a8230f; background: #e5432d1c; } .meta { color: var(--soft); }
 
@@ -146,21 +176,32 @@ form textarea::placeholder { color: var(--soft); }
 
 /* conversation */
 aside { background: var(--paper); display: flex; flex-direction: column; min-height: 0; height: 100dvh; }
-aside select { margin: 16px 16px 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: none; min-width: 0; }
-#log { flex: 1; overflow-y: auto; padding: 8px 16px 24px; margin: 0; list-style: none; font-size: 13.5px; }
-#log li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 10px; padding: 7px 0; }
-#log i { width: 14px; height: 14px; border-radius: 5px; margin-top: 3px; background: var(--c); }
-#log p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-#log .act { color: var(--soft); }
-#log summary { cursor: pointer; }
+.shut { grid-template-columns: minmax(0, 1fr); } .shut aside { display: none; }
+aside h2 { margin: 24px 20px 10px; font-size: 18px; }
+aside select { margin: 0 20px 6px; padding: 10px 12px; border: 0; border-radius: 12px; background: #e8eff0; min-width: 0; text-overflow: ellipsis; }
+#log { flex: 1; overflow-y: auto; padding: 4px 20px 28px; margin: 0; list-style: none; font-size: 13.5px; }
+#log > li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding: 9px 0; }
+#log > li > svg { width: 34px; } #log .team { width: 12px; height: 12px; margin: 5px 11px; border-radius: 50%; background: var(--table); }
+#log .who { display: flex; gap: 8px; align-items: baseline; margin-bottom: 4px; } #log time { color: var(--soft); font-size: 12px; }
+#log .phase { display: flex; align-items: center; gap: 10px; padding: 16px 0 6px; font-size: 15px; font-weight: 700; } #log .phase::after { content: ""; flex: 1; height: 2px; background: var(--line); }
+#log .msg { position: relative; margin: 0 0 6px; padding: 10px 14px; border-radius: 4px 16px 16px; background: #e8eff0; overflow-wrap: anywhere; }
+#log .mine .msg { background: var(--ink); color: var(--paper); }
+#log .clip:not(.all) { max-height: 190px; overflow: hidden; } #log .clip:not(.all)::before { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(transparent, #e8eff0); }
+#log .mine .clip:not(.all)::before { background: linear-gradient(transparent, var(--ink)); }
+#log .more { display: block; margin: 0 0 6px; padding: 3px 12px; font-size: 12.5px; background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
+#log .acts { margin: 0 0 6px; } #log .acts p { margin: 0; padding: 2px 0; color: var(--soft); overflow-wrap: anywhere; } #log .acts .bad { color: #a8230f; }
+#log .acts:not(.all) p:nth-last-of-type(n + 4) { display: none; }
+#log details { white-space: pre-wrap; color: var(--soft); overflow-wrap: anywhere; } #log summary { cursor: pointer; }
 #log .none { display: block; color: var(--soft); }
 
 @media (max-width: 900px) {
   body { grid-template-columns: minmax(0, 1fr); height: auto; overflow: auto; }
   main { height: 100dvh; } aside { height: 70dvh; }
-  header { flex-wrap: wrap; padding: 14px 16px 0; gap: 8px; } #steps { margin: 0; flex-wrap: wrap; gap: 2px; } #steps li { padding: 4px 8px; font-size: 12px; }
-  #stage { --size: clamp(48px, 13vw, 80px); } .agent b, .back b { font-size: 11px; } .agent small { display: none; } #prop { scale: .7; }
-  #talk { width: 66%; } .scene #talk, .deciding #talk { width: 92%; top: 46%; z-index: 5; } #bubble { padding: 14px; }
+  header { flex-wrap: wrap; padding: 12px 16px 0; gap: 8px; min-height: 0; } #fold { margin-left: auto; padding: 6px 12px; font-size: 13px; }
+  #steps { order: 3; width: 100%; margin: 0; justify-content: space-between; } #steps li { width: auto; flex: 1; font-size: 11px; } #steps li i { width: 30px; height: 30px; } #steps li::before { top: 13px; }
+  #reader header { padding: 10px 12px 10px 18px; } #page { padding: 18px 18px 32px; }
+  #stage { --size: clamp(48px, 13vw, 80px); } .agent b { font-size: 11px; } .back b { font-size: 9.5px; } .agent small { display: none; } #prop { scale: .7; }
+  #talk { width: 66%; } .scene #talk, .deciding #talk { width: 92%; top: 46%; z-index: 5; } #text { max-height: 24vh; }
   footer { padding: 0 12px 12px; } form { flex-wrap: wrap; } form textarea { flex-basis: 100%; order: -1; } #bar { flex-wrap: wrap; } #status { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -170,21 +211,23 @@ aside select { margin: 16px 16px 8px; padding: 10px 12px; border: 1px solid var(
 </head>
 <body>
 <main>
-  <header><h1>AgentTeam</h1><ol id="steps" aria-label="Progress"></ol></header>
+  <header><h1>AgentTeam</h1><ol id="steps" aria-label="Progress of this run" hidden></ol><button id="fold" aria-controls="side"></button></header>
   <section id="stage" aria-label="The team at work">
     <div id="table"></div><div class="disc" id="disc0"></div><div class="disc" id="disc1"></div>
     <svg id="tail" aria-hidden="true"><polygon class="old" points=""/><polygon points=""/></svg>
     <div id="prop" aria-hidden="true" hidden><span id="kind"></span><span id="stamp" hidden></span></div>
     <div id="burst" aria-hidden="true"></div>
     <div id="talk">
-      <div id="before" hidden></div>
+      <div id="before" hidden><b></b><span></span></div>
       <div id="bubble">
-        <div id="head"><h2 id="who"></h2><span id="model"></span><span id="clock"></span></div>
+        <div id="head"><h2 id="who"></h2><span id="model"></span><span id="clock"></span><button id="wide" hidden>Open full view</button></div>
+        <div id="say">
         <p id="doing" hidden></p>
         <ul id="trail" aria-label="Steps so far" hidden></ul>
         <div id="text" tabindex="0"></div>
-        <p id="next" hidden></p>
         <div id="choice" hidden><button class="go" id="yes">Approve</button><button id="no">Reject and stop</button></div>
+        </div>
+        <p id="next" hidden></p>
       </div>
     </div>
   </section>
@@ -206,20 +249,31 @@ aside select { margin: 16px 16px 8px; padding: 10px 12px; border: 1px solid var(
     </div>
   </footer>
 </main>
-<aside aria-label="Conversation">
+<aside id="side" aria-label="Conversation">
+  <h2>Conversation</h2>
   <select id="runs" aria-label="Open a past run"></select>
   <ol id="log" tabindex="0"></ol>
 </aside>
+<dialog id="reader" aria-labelledby="title">
+  <header><h2 id="title"></h2><button id="shut">Close</button></header>
+  <div id="page" tabindex="0"></div>
+  <div id="source" role="status" hidden><p></p><a target="_blank" rel="noopener noreferrer"></a><button aria-label="Close source">✕</button></div>
+</dialog>
 
 <script>
 const $ = id => document.getElementById(id);
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
+/* A starburst with soft points: loud, but wide enough for a face. */
+function burst(color) {
+  const at = [...Array(20)].map((_, i) => { const a = i * Math.PI / 10 - Math.PI / 2, r = i % 2 ? 42 : 54; return `${(60 + r * Math.cos(a)).toFixed(1)},${(74 + r * Math.sin(a)).toFixed(1)}`; });
+  return `<polygon points="${at.join(" ")}" stroke="${color}" stroke-width="10" stroke-linejoin="round"/>`;
+}
 /* The cast. x and y are seats in percent of the stage. */
 const CAST = {
   planner:    { name: "Planner", x: 10, y: 38, color: "var(--blue)", face: "#fff", shape: '<path d="M18 128V60a42 42 0 0 1 84 0v68z"/>',
     hello: "I read your code and write the plan. The Challenger rarely lets me off easily." },
-  challenger: { name: "Challenger", x: 29, y: 14, color: "var(--red)", face: "#fff", shape: '<path d="M52 16q8-13 16 0l46 100q5 12-8 12H14q-13 0-8-12z"/>',
+  challenger: { name: "Challenger", x: 29, y: 14, color: "var(--red)", face: "#fff", shape: burst("var(--red)"),
     hello: "I argue with the plan before anyone builds it. I work every formula through with real numbers." },
   librarian:  { name: "Librarian", x: 50, y: 11, color: "var(--yellow)", face: "#14242b", shape: '<rect x="22" y="22" width="76" height="36" rx="9"/><rect x="12" y="54" width="96" height="38" rx="9"/><rect x="20" y="88" width="80" height="40" rx="9"/>',
     hello: "I add new libraries, and only when the plan needs one. You approve them before anything downloads." },
@@ -258,7 +312,17 @@ for (const [id, a] of Object.entries(CAST)) {
   $("stage").append(el);
   seat(id);
 }
-for (const [, label] of STEPS) $("steps").append(make("li", "", label));
+/* Small faces for the progress track and the conversation. From the constants above only. */
+function mini(id) {
+  const box = make("div"), eye = id === "human" ? "#b9d3d8" : "#fff";
+  box.innerHTML = `<svg viewBox="0 0 120 140" aria-hidden="true"><g fill="${id === "human" ? "var(--ink)" : CAST[id].color}">${CAST[id].shape}</g>
+    <g fill="${eye}"><circle cx="43" cy="62" r="13"/><circle cx="77" cy="62" r="13"/></g><g fill="#14242b"><circle cx="45" cy="63" r="6.5"/><circle cx="79" cy="63" r="6.5"/></g></svg>`;
+  return box.firstChild;
+}
+for (const [who, label] of STEPS) {
+  const li = make("li"), face = make("i"); face.append(mini(who.split(" ")[0] || "human"));
+  li.append(face, make("span", "", label)); $("steps").append(li);
+}
 
 /* The same seats do another job when the task is not code. */
 const CODE = { tester: { ...CAST.tester }, coder: { ...CAST.coder }, checker: { ...CAST.checker }, planner: { ...CAST.planner }, reviewer: { ...CAST.reviewer } };
@@ -270,6 +334,7 @@ const RESEARCH = {
   reviewer: { name: "Reviewer", hello: "I argue the opposite case: what would make this a bad answer for you?" },
 };
 let kind = "code", models = {};
+const stepName = i => kind === "research" ? ["Plan", "", "Checks", "Research", "Review", "Report"][i] : STEPS[i][1];
 function setKind(k) {
   kind = k;
   for (const [id, a] of Object.entries(k === "research" ? RESEARCH : CODE)) {
@@ -278,7 +343,7 @@ function setKind(k) {
   const seats = k === "research" ? { challenger: "critic", checker: "grading", tester: "examiner", coder: "researcher" } : {};
   for (const id in CAST) if (models[id]) CAST[id].label.textContent = CAST[id].model = models[seats[id] || id];
   CAST.librarian.el.hidden = k === "research";
-  [...$("steps").children].forEach((li, i) => { li.textContent = k === "research" ? ["Plan", "", "Checks", "Research", "Review", "Report"][i] : STEPS[i][1]; li.hidden = !li.textContent; });
+  [...$("steps").children].forEach((li, i) => { li.lastChild.textContent = stepName(i); li.hidden = !li.lastChild.textContent; });
 }
 
 /* ---------- body language ---------- */
@@ -386,12 +451,13 @@ addEventListener("pointermove", e => { pointer = [e.clientX, e.clientY]; if (!fo
 
 /* ---------- markdown, built as DOM nodes so model text can never become HTML ---------- */
 function inline(box, text) {
-  const parts = /(`+)(.+?)\1|\*\*(.+?)\*\*|__(.+?)__|(?<![\w*])\*(?!\s)([^*]+?)\*(?![\w*])/g;
+  const parts = /\[((?:[SC]\d+)(?:, ?[SC]\d+)*)\]|(`+)(.+?)\2|\*\*(.+?)\*\*|__(.+?)__|(?<![\w*])\*(?!\s)([^*]+?)\*(?![\w*])/g;
   let at = 0;
   for (const m of text.matchAll(parts)) {
     box.append(text.slice(at, m.index));
-    if (m[2] != null) box.append(make("code", "", m[2]));
-    else { const e = make(m[5] != null ? "em" : "strong"); inline(e, m[3] ?? m[4] ?? m[5]); box.append(e); }
+    if (m[1]) m[1].split(/, ?/).forEach((tag, i) => { const b = make("button", "tag", tag); b.type = "button"; b.title = "Show where this comes from"; b.onclick = () => showSource(tag); box.append(i ? " " : "", b); });
+    else if (m[3] != null) box.append(make("code", "", m[3]));
+    else { const e = make(m[6] != null ? "em" : "strong"); inline(e, m[4] ?? m[5] ?? m[6]); if (e.textContent.startsWith("⚠")) e.className = "warn"; box.append(e); }
     at = m.index + m[0].length;
   }
   box.append(text.slice(at));
@@ -406,6 +472,7 @@ function markdown(box, source) {
       const code = []; while (++i < lines.length && !lines[i].trim().startsWith(m[1])) code.push(lines[i]);
       add(make("pre")).append(make("code", "", code.join("\n")));
     } else if (!line.trim()) para = null;
+    else if (m = line.match(/^>\s?(.*)/)) inline(add(make("blockquote")), m[1]);
     else if (m = line.match(/^\s{0,3}#{1,6}\s+(.*)/)) inline(add(make("h3")), m[1].replace(/\s#+$/, ""));
     else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) add(make("hr"));
     else if (m = line.match(/^(\s*)([-*+•]|\d+[.)])\s+(.*)/)) {
@@ -438,11 +505,14 @@ let earlier = null;  // who said the small bubble above
 function speak(id, text, { code = false, title, working = false } = {}) {
   if (!working) card();
   if (pair?.includes(speaker) && speaker !== id && $("text").textContent) {
-    $("before").textContent = $("text").innerText.replace(/\s+/g, " ").slice(0, 260);
-    $("before").hidden = !$("before").textContent; earlier = speaker;
+    const said = $("text").innerText.replace(/\s+/g, " ").slice(0, 220);
+    $("before").firstChild.textContent = CAST[speaker].name; $("before").lastChild.textContent = said;
+    $("before").hidden = !said; earlier = speaker;
     $("before").classList.toggle("right", pair?.[1] === earlier);
   }
-  speaker = id; hasFloor(id);
+  speaker = id; hasFloor(id); $("wide").hidden = true;
+  const a = id !== "human" && CAST[id];
+  $("bubble").style.setProperty("--c", a ? a.color : "var(--ink)"); $("bubble").style.setProperty("--on", a ? a.face : "#fff");
   $("who").textContent = title || CAST[id]?.name || "Team";
   $("model").textContent = working ? CAST[id]?.model || "" : "";
   clearInterval(reveal);
@@ -495,9 +565,10 @@ function describe(e) {
 const silent = e => ["start", "result", "stats", "kind"].includes(e.event) || (e.event === "model" && /^\d+ tool call\(s\)$/.test(e.detail));
 function step(id) {
   const at = STEPS.findIndex(([who]) => who.split(" ").includes(id));
-  if (at >= 0) markSteps(at);
+  if (at >= 0) markSteps(Math.max(at, reached));  // checking a finished report is not a step back
 }
-function markSteps(at) { [...$("steps").children].forEach((li, i) => { li.className = i < at ? "done" : i === at ? "now" : ""; if (i === at) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); }); }
+let reached = -1;
+function markSteps(at) { reached = at; [...$("steps").children].forEach((li, i) => { li.className = i < at ? "done" : i === at ? "now" : ""; if (i === at) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); }); }
 function activate(id, job) {
   const scene = SCENE[job || id];
   if (!pair || pair.join() !== [scene[0], scene[1], scene[2]].join()) setScene(...scene);
@@ -557,7 +628,7 @@ function startTurn(e) {
 }
 function trail(text, bad) {
   $("trail").append(make("li", bad ? "bad" : "", text)); $("trail").hidden = false;
-  while ($("trail").children.length > 5) $("trail").firstChild.remove();
+  while ($("trail").children.length > 4) $("trail").firstChild.remove();
 }
 /* Shows this second's state. It only takes over once every recorded event has been acted out. */
 function renderLive() {
@@ -630,7 +701,7 @@ function act(e) {
     mood(id, "talking"); speak(id, text); return 2000;
   }
   liveMood = "";
-  trail(text, e.event !== "tool");
+  trail(text, e.event !== "tool" && !text.startsWith("Hid "));
   if (e.event === "blocked") { mood(id, "blocked"); speak(id, text, { working: true }); return 2000; }
   mood(id, "working");
   const args = toolArgs(e.detail), code = args.content || args.new;
@@ -639,26 +710,80 @@ function act(e) {
   return code ? 3200 : 900;
 }
 
-/* ---------- conversation list ---------- */
+/* ---------- conversation list: one block per turn, under the stage it belongs to ---------- */
+let group = null, phase = -1, unread = 0;
+function clearLog(...nodes) { $("log").replaceChildren(...nodes); group = null; phase = -1; unread = 0; fold(); }
+function more(box, label) {
+  const b = make("button", "more", label); b.type = "button";
+  b.onclick = () => { b.textContent = box.classList.toggle("all") ? "Show less" : label; };
+  return b;
+}
 function record(e) {
   if (e.event === "kind") setKind(e.detail);
   if (silent(e)) return;
-  const li = make("li"), who = CAST[e.actor], box = make("div"), text = describe(e), said = e.event === "model" || e.event === "task";
-  const dot = make("i"); dot.style.setProperty("--c", e.actor === "human" ? "var(--ink)" : who?.color || "var(--table)");
-  box.append(make("strong", "", who?.name || "Team"));
-  const more = said ? (text.length > 260 ? text : "") : ["tool", "tests"].includes(e.event) && e.detail.length > 60 ? e.detail : "";
-  if (more) {
-    const d = make("details"); const full = make(said ? "div" : "p", said ? "md" : "");
-    if (said) markdown(full, more); else full.textContent = more;
-    d.append(make("summary", said ? "" : "act", said ? text.replace(/[*`#]/g, "").slice(0, 200) + "…" : text), full); box.append(d);
-  } else if (said) { const words = make("div", "md"); markdown(words, text); box.append(words); }
-  else box.append(make("p", "act", text));
-  li.append(dot, box);
   const log = $("log"), end = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   log.querySelector(".none")?.remove();
-  log.append(li);
+  const at = e.event === "apply" ? 5 : STEPS.findIndex(([who]) => who.split(" ").includes(e.actor));
+  if (at > phase) { phase = at; group = null; log.append(make("li", "phase", stepName(at))); }
+  if (group?.actor !== e.actor) {
+    const li = make("li", e.actor === "human" ? "mine" : ""), box = make("div"), head = make("div", "who");
+    const when = make("time", "", new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    head.append(make("strong", "", CAST[e.actor]?.name || "Team"), when); box.append(head);
+    li.append(CAST[e.actor] ? mini(e.actor) : make("span", "team"), box); log.append(li);
+    group = { actor: e.actor, box, acts: null };
+  }
+  const text = describe(e);
+  if (e.event === "model" || e.event === "task") {
+    const words = make("div", "msg md"); markdown(words, text); group.box.append(words); group.acts = null;
+    if (text.length > 420) { words.classList.add("clip"); group.box.append(more(words, "Read all")); }
+  } else if (e.event === "tests" && e.detail.includes("\n")) {
+    const d = make("details"); d.append(make("summary", "", text), e.detail.slice(e.detail.indexOf("\n") + 1)); group.box.append(d); group.acts = null;
+  } else {
+    if (!group.acts) { group.acts = make("div", "acts"); group.box.append(group.acts); }
+    group.acts.append(make("p", ["blocked", "tool_error", "error", "step_limit"].includes(e.event) && !text.startsWith("Hid ") ? "bad" : "", text));
+    const n = group.acts.querySelectorAll("p").length;
+    if (n > 3) { group.acts.querySelector("button")?.remove(); if (!group.acts.classList.contains("all")) group.acts.prepend(more(group.acts, `Show all ${n} steps`)); }
+  }
+  if (document.body.classList.contains("shut") && e.event === "model") { unread++; fold(); }
   if (end) log.scrollTop = log.scrollHeight;
 }
+function fold(toggle) {
+  const body = document.body.classList;
+  if (toggle) { body.toggle("shut"); try { localStorage.setItem("shut", body.contains("shut") ? "1" : ""); } catch { /* private window */ } }
+  const shut = body.contains("shut");
+  if (!shut) unread = 0;
+  $("fold").textContent = shut ? `Show conversation${unread ? ` (${unread} new)` : ""}` : "Hide conversation";
+  $("fold").setAttribute("aria-expanded", !shut);
+}
+try { document.body.classList.toggle("shut", !!localStorage.getItem("shut")); } catch { /* private window */ }
+$("fold").onclick = () => fold(true);
+
+/* ---------- reading view ---------- */
+let sources = {}, full = "";
+function readSources(text) {  // the list at the end of a report, written by our own code
+  sources = Object.fromEntries([...text.matchAll(/^- \[([SC]\d+)\] (.*)$/gm)].map(m => [m[1], m[2]]));
+}
+function openReader(title) {
+  $("title").textContent = title; $("source").hidden = true;
+  const at = full.search(/^diff --git/m), nodes = [];
+  if (at !== 0) { const words = make("div", "md"); markdown(words, at < 0 ? full : full.slice(0, at)); nodes.push(words); }
+  if (at >= 0) { const lines = make("div", "lines"); lines.append(...diffLines(full.slice(at))); nodes.push(lines); }
+  $("page").replaceChildren(...nodes);
+  if (!$("reader").open) $("reader").showModal();
+  $("page").scrollTop = 0;
+}
+function showSource(tag) {
+  const [words, link] = $("source").children, found = sources[tag];
+  if (!$("reader").open) { if (!found) return; openReader($("who").textContent); }
+  const url = found?.match(/https?:\/\/\S+?(?=, read |\)?$)/)?.[0];
+  words.textContent = !found ? `${tag}: nothing was recorded under this tag. Do not rely on this line.` : `${tag}: ${url ? found.slice(0, found.lastIndexOf(" (")) : found}`;
+  link.hidden = !url; if (url) { link.href = url; link.textContent = url; }
+  $("source").hidden = false;
+}
+$("shut").onclick = () => $("reader").close();
+$("source").lastElementChild.onclick = () => { $("source").hidden = true; };
+$("wide").onclick = () => openReader($("who").textContent);
+$("reader").onclick = e => { if (e.target === $("reader")) $("reader").close(); };
 
 /* ---------- playback queue: real events, paced so people can follow ---------- */
 let run = null, source = null, queue = [], playing = false, timer = 0, past = [], state = null;
@@ -679,6 +804,7 @@ function skip() {  // jump to the latest moment
   const lastSpoken = events.findLast(e => !silent(e));
   const from = events.findLastIndex(e => e.event === "start");
   turns = {}; events.slice(0, Math.max(0, from)).forEach(e => { if (e.event === "start") turns[e.actor] = (turns[e.actor] || 0) + 1; });
+  reached = Math.max(reached, ...events.map(e => STEPS.findIndex(([who]) => who.split(" ").includes(e.actor))));
   if (from >= 0) act(events[from]);  // sets the scene for the turn in progress
   if (lastSpoken && events.indexOf(lastSpoken) > from) act(lastSpoken);
   if (state) settle(state);
@@ -712,14 +838,14 @@ function settle(s) {
     else speak(null, done ? s.result.replace("done: branch", "Done. The change is on branch") : s.result[0].toUpperCase() + s.result.slice(1));
   }
 }
+function diffLines(text) {
+  return text.split("\n").map(line => make("div", /^(diff|index|@@|\+\+\+|---|new file)/.test(line) ? "meta" : line[0] === "+" ? "add" : line[0] === "-" ? "del" : "", line || " "));
+}
 function showContent(text) {
   const box = $("text"), at = text.search(/^diff --git/m), words = make("div", "md"), nodes = [];
-  clearInterval(reveal);
+  clearInterval(reveal); full = text; readSources(text); $("wide").hidden = false;
   if (at !== 0) { markdown(words, at < 0 ? text : text.slice(0, at)); nodes.push(words); }
-  if (at >= 0) for (const line of text.slice(at).split("\n")) {
-    const cls = /^(diff|index|@@|\+\+\+|---|new file)/.test(line) ? "meta" : line[0] === "+" ? "add" : line[0] === "-" ? "del" : "";
-    nodes.push(make("div", cls, line || " "));
-  }
+  if (at >= 0) nodes.push(...diffLines(text.slice(at)));
   box.className = at >= 0 ? "code" : ""; box.replaceChildren(...nodes); box.scrollTop = 0;
 }
 
@@ -741,11 +867,11 @@ async function loadRuns() {
 function open(id) {
   home(); run = id; history.replaceState(null, "", "#" + id);
   $("form").hidden = true; $("bar").hidden = false; $("status").textContent = "Opening";
-  $("log").replaceChildren(); $("runs").value = id;
+  clearLog(); $("runs").value = id; $("steps").hidden = false;
   focus = null; speaker = null; $("who").textContent = "Team"; $("text").textContent = "Taking our seats";
   source = new EventSource(`/api/runs/${id}/events`);
   source.addEventListener("history", m => {  // also sent again after a reconnect
-    past = JSON.parse(m.data); clearQueue(); $("log").replaceChildren(); past.forEach(record);
+    past = JSON.parse(m.data); clearQueue(); clearLog(); past.forEach(record);
     const fresh = past.length < 4;
     if (fresh) enqueue(past);
     else { queue = [...past]; const s = state; state = null; skip(); state = s; }
@@ -765,7 +891,8 @@ function home() {
   Object.keys(CAST).forEach(id => { mood(id, "", "smile"); CAST[id].el.classList.remove("active"); seat(id); });
   markSteps(-1); $("runs").value = "";
   $("text").className = ""; $("who").textContent = "The team is ready"; $("text").textContent = "Give us a task below, or click one of us to hear what we do.";
-  $("log").replaceChildren(make("li", "none", "The conversation shows up here once the team starts."));
+  $("steps").hidden = true; $("reader").close();
+  clearLog(make("li", "none", "The conversation shows up here once the team starts."));
 }
 async function answer(approve) {
   $("yes").disabled = $("no").disabled = $("resume").disabled = true;
