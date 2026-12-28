@@ -23,7 +23,7 @@ button:hover { filter: brightness(1.12); }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
-main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; height: 100dvh; }
+main { overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; height: 100dvh; }
 header { display: flex; align-items: center; gap: 20px; padding: 18px 24px 0; min-width: 0; }
 h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
 #steps { display: flex; gap: 6px; list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 13px; }
@@ -33,16 +33,35 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
 
 /* stage */
 #stage { position: relative; min-height: 0; --size: clamp(66px, min(9.5vw, 15vh), 128px); }
-#table { position: absolute; left: 14%; right: 14%; top: 20%; bottom: 14%; border-radius: 50%; background: var(--table); }
+#table { position: absolute; left: 14%; right: 14%; top: 20%; bottom: 14%; border-radius: 50%; background: var(--table); transition: opacity .6s; }
+.scene #table { opacity: 0; }
+/* a disc of the agent's own colour behind each of the two in the scene; it swells for whoever has the floor */
+.disc { position: absolute; width: min(62vh, 42vw); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%) scale(0); opacity: 0;
+  background: color-mix(in oklab, var(--c, var(--table)) 30%, var(--floor)); transition: transform .9s cubic-bezier(.3, 0, .1, 1), opacity .6s, background .6s, left .9s, top .9s; }
+.scene .disc { opacity: 1; transform: translate(-50%, -50%) scale(.78); }
+.scene .disc.floor { transform: translate(-50%, -50%) scale(1.12); }
 #tail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#tail polygon { fill: var(--paper); }
-.agent { position: absolute; width: var(--size); padding: 0; border-radius: 20px; background: none; transform: translate(-50%, -50%);
-  transition: left .9s cubic-bezier(.5, 0, .2, 1), top .9s cubic-bezier(.5, 0, .2, 1); z-index: 2; }
+#tail polygon { fill: var(--paper); } #tail polygon.old { fill: #dae6e8; }
+.agent { position: absolute; width: calc(var(--size) * var(--s, 1)); padding: 0; border-radius: 20px; background: none; transform: translate(-50%, -50%);
+  transition: left .9s cubic-bezier(.5, 0, .2, 1), top .9s cubic-bezier(.5, 0, .2, 1), width .9s cubic-bezier(.5, 0, .2, 1); z-index: 2; }
 .agent:hover { filter: none; }
 .agent svg { display: block; width: 100%; overflow: visible; }
 .agent b { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; text-align: center; }
 .agent small { display: block; margin: 0 -24px; font-size: 11.5px; line-height: 1.2; text-align: center; color: var(--soft); }
 .agent.active { z-index: 4; }
+.agent svg { transition: transform .5s; transform-origin: 50% 95%; }
+.talking svg { transform: rotate(var(--lean, 0deg)); } .arguing svg { transform: rotate(calc(var(--lean, 0deg) * 2.2)); }
+.listening .body { animation: nod 1.9s ease-in-out infinite; }
+.recoil svg { transform: rotate(calc(var(--lean, 0deg) * -1.6)); }
+.back small { display: none; } .back b { font-size: 12px; }
+/* the work itself, carried from hand to hand */
+#prop { position: absolute; z-index: 5; width: 62px; height: 78px; margin: -39px 0 0 -31px; padding: 7px; border-radius: 9px; background: var(--paper);
+  border-top: 9px solid var(--c); font-size: 12px; font-weight: 700; line-height: 1.1; box-shadow: 0 3px 0 #14242b30; }
+#prop::after { content: ""; position: absolute; left: 7px; right: 14px; top: 26px; height: 21px; background: repeating-linear-gradient(var(--table) 0 3px, transparent 3px 9px); }
+#stamp { position: absolute; z-index: 1; right: -13px; bottom: -11px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; color: #fff; background: var(--green); }
+#stamp.no { background: var(--red); }
+#burst { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#burst i { position: absolute; width: 16px; height: 16px; }
 .body { transform-origin: 60px 126px; animation: breathe 4s ease-in-out infinite; animation-delay: var(--delay); }
 .pupils { transform: translate(var(--lx, 0), var(--ly, 0)); transition: transform .18s ease-out; }
 .lids { transform-origin: 60px 58px; animation: blink 5s infinite; animation-delay: var(--delay); }
@@ -71,6 +90,7 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
 .happy .hand { transform: translateY(-34px); }
 .sad .body { animation: none; transform: scaleY(.92) rotate(-3deg); }
 .asked .hand.r { transform: translateY(-40px); }
+@keyframes nod { 0%, 55%, 100% { transform: none; } 70% { transform: translateY(5px) rotate(1.5deg); } 85% { transform: translateY(1px); } }
 @keyframes breathe { 50% { transform: scaleY(1.025); } }
 @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.06); } }
 @keyframes walk { from { transform: rotate(-5deg) translateY(0); } to { transform: rotate(5deg) translateY(-7px); } }
@@ -81,9 +101,11 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
 @keyframes shake { from { transform: translateX(-6px); } to { transform: translateX(6px); } }
 @keyframes hop { to { transform: translateY(-22px); } }
 
+.scene #talk { top: 58%; width: min(48%, 620px); }
 #talk { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); width: min(50%, 600px); z-index: 3; }
-#before { margin: 0 24px 8px; padding: 8px 16px; border-radius: 16px; background: #dae6e8; font-size: 13px; color: var(--ink);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#before { width: fit-content; max-width: 82%; margin: 0 0 14px; padding: 0 16px; border-block: 10px solid #dae6e8; border-radius: 20px; background: #dae6e8; font-size: 13.5px; color: var(--ink);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+#before.right { margin-left: auto; }
 #bubble { background: var(--paper); border-radius: 26px; padding: 18px 22px; }
 #head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; font-size: 13px; color: var(--soft); }
 #head h2 { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
@@ -94,9 +116,16 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
 #trail li.bad { background: #e5432d26; }
 #next { margin: 12px 0 0; font-size: 12.5px; color: var(--soft); }
 #text.thought { color: var(--soft); font-style: italic; }
+.md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
+.md p, .md ul, .md ol, .md pre, .md table { margin: 0 0 8px; } .md h3 { margin: 12px 0 4px; font-size: 1.05em; font-weight: 700; }
+.md ul, .md ol { padding-left: 20px; } .md li { display: list-item !important; padding: 1px 0 !important; } .md code { font: .88em var(--code); background: #dae6e8; border-radius: 5px; padding: 1px 5px; }
+.md pre { font: 12.5px/1.5 var(--code); background: #e8eff0; border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; } .md pre code { background: none; padding: 0; }
+.md table { border-collapse: collapse; font-size: .92em; } .md td, .md th { border: 1px solid var(--line); padding: 3px 8px; text-align: left; }
 #text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 21vh; }
+#text.md, #log .md { white-space: normal; }
 #text.code { font: 12.5px/1.5 var(--code); }
-.deciding #talk { width: min(66%, 860px); }
+#text.code .md { font: 500 15px/1.45 var(--font); margin-bottom: 14px; }
+.deciding #talk { width: min(58%, 860px); }
 .deciding #text { max-height: 40vh; }
 .deciding #bubble { box-shadow: 0 0 0 5px var(--yellow); }
 .deciding #before { display: none; }
@@ -129,8 +158,8 @@ aside select { margin: 16px 16px 8px; padding: 10px 12px; border: 1px solid var(
   body { grid-template-columns: minmax(0, 1fr); height: auto; overflow: auto; }
   main { height: 100dvh; } aside { height: 70dvh; }
   header { flex-wrap: wrap; padding: 14px 16px 0; gap: 8px; } #steps { margin: 0; flex-wrap: wrap; gap: 2px; } #steps li { padding: 4px 8px; font-size: 12px; }
-  #stage { --size: clamp(48px, 13vw, 80px); } .agent b { font-size: 11px; } .agent small { display: none; }
-  #talk, .deciding #talk { width: 66%; } #bubble { padding: 14px; } .deciding #talk { width: 92%; z-index: 5; }
+  #stage { --size: clamp(48px, 13vw, 80px); } .agent b, .back b { font-size: 11px; } .agent small { display: none; } #prop { scale: .7; }
+  #talk { width: 66%; } .scene #talk, .deciding #talk { width: 92%; top: 46%; z-index: 5; } #bubble { padding: 14px; }
   footer { padding: 0 12px 12px; } form { flex-wrap: wrap; } form textarea { flex-basis: 100%; order: -1; } #bar { flex-wrap: wrap; } #status { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -142,8 +171,10 @@ aside select { margin: 16px 16px 8px; padding: 10px 12px; border: 1px solid var(
 <main>
   <header><h1>AgentTeam</h1><ol id="steps" aria-label="Progress"></ol></header>
   <section id="stage" aria-label="The team at work">
-    <div id="table"></div>
-    <svg id="tail" aria-hidden="true"><polygon points=""/></svg>
+    <div id="table"></div><div class="disc" id="disc0"></div><div class="disc" id="disc1"></div>
+    <svg id="tail" aria-hidden="true"><polygon class="old" points=""/><polygon points=""/></svg>
+    <div id="prop" aria-hidden="true" hidden><span id="kind"></span><span id="stamp" hidden></span></div>
+    <div id="burst" aria-hidden="true"></div>
     <div id="talk">
       <div id="before" hidden></div>
       <div id="bubble">
@@ -203,7 +234,7 @@ const CAST = {
 };
 const STEPS = [["planner challenger", "Plan"], ["librarian", "Libraries"], ["tester checker", "Tests"], ["coder", "Code"], ["reviewer", "Review"], ["", "Branch"]];
 const MOUTH = { flat: "M50 80h20", smile: "M47 77q13 13 26 0", frown: "M48 84q12-11 24 0" };
-const MOODS = ["thinking", "talking", "working", "arguing", "blocked", "happy", "sad", "asked"];
+const MOODS = ["listening", "recoil", "thinking", "talking", "working", "arguing", "blocked", "happy", "sad", "asked"];
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 for (const [id, a] of Object.entries(CAST)) {
@@ -234,8 +265,9 @@ function mood(id, name, mouth) {
   if (name) { void el.offsetWidth; el.classList.add(...name.split(" ")); }
   el.querySelector(".mouth").setAttribute("d", MOUTH[mouth || (/happy/.test(name) ? "smile" : /sad|blocked/.test(name) ? "frown" : "flat")]);
 }
-function place(id, x, y) {
+function place(id, x, y, size = 1) {
   const a = CAST[id], el = a.el;
+  el.style.setProperty("--s", size);
   if (a.nowX === x && a.nowY === y) return;
   const moved = a.nowX != null;
   a.nowX = x; a.nowY = y;
@@ -243,10 +275,75 @@ function place(id, x, y) {
   if (moved) { el.classList.add("walking"); clearTimeout(a.walk); a.walk = setTimeout(() => el.classList.remove("walking"), 900); }
 }
 function seat(id) { place(id, CAST[id].x, CAST[id].y); }
-function visit(id, other) {  // walk over to a colleague, stopping beside them
-  const a = CAST[id], b = CAST[other], d = Math.hypot(b.x - a.x, b.y - a.y);
-  const go = Math.max(0, d - 15) / d;
-  place(id, a.x + (b.x - a.x) * go, a.y + (b.y - a.y) * go);
+
+/* A scene: two agents step forward and face each other, a third may stand between them, everyone else watches. */
+const SCENE = { planner: ["planner", "challenger"], challenger: ["planner", "challenger"], librarian: ["planner", "librarian"], tester: ["tester", "checker"],
+  checker: ["tester", "checker"], coder: ["coder", "tester"], reviewer: ["coder", "reviewer"], referee: ["coder", "tester", "checker"], fix_tests: ["coder", "tester", "checker"], human: ["human", "planner"] };
+const narrow = matchMedia("(max-width: 900px)");
+let pair = null;
+const spot = side => narrow.matches ? [side ? 80 : 20, 87] : [side ? 87 : 13, 57];
+function setScene(left, right, middle) {
+  pair = [left, right, middle];
+  $("stage").classList.add("scene");
+  pair.slice(0, 2).forEach((id, side) => {
+    const [x, y] = spot(side);
+    place(id, x, y, narrow.matches ? 1.35 : 1.5);
+    CAST[id].el.style.setProperty("--lean", side ? "-5deg" : "5deg");
+    const disc = $("disc" + side);
+    disc.style.left = x + "%"; disc.style.top = y + "%"; disc.style.setProperty("--c", CAST[id].color);
+  });
+  if (middle) { place(middle, 50, narrow.matches ? 9 : 13, narrow.matches ? 1 : 1.05); CAST[middle].el.style.setProperty("--lean", "0deg"); }
+  const crowd = Object.keys(CAST).filter(id => !pair.includes(id));
+  crowd.forEach((id, i) => {
+    const x = middle ? (i < crowd.length / 2 ? 7 + i * 13 : 93 - (crowd.length - 1 - i) * 13) : 14 + i * 72 / (crowd.length - 1);
+    place(id, x, narrow.matches ? 6 : 9, .55); mood(id);
+  });
+  for (const id in CAST) CAST[id].el.classList.toggle("back", crowd.includes(id));
+  if (!pair.includes(earlier)) { $("before").hidden = true; earlier = null; }
+}
+function leaveScene() {
+  pair = null; $("stage").classList.remove("scene"); $("prop").hidden = true; holder = null;
+  for (const id in CAST) { CAST[id].el.classList.remove("back", "active"); seat(id); }
+}
+narrow.addEventListener("change", () => { if (pair) setScene(...pair); if (holder) hold(holder); });
+const other = id => pair && (pair[0] === id ? pair[1] : pair[0]);
+function hasFloor(id) { [0, 1].forEach(side => $("disc" + side).classList.toggle("floor", pair?.[side] === id)); }
+
+/* The work: one sheet that is really handed over whenever the next agent starts. */
+let holder = null;
+function hand(id) {
+  const a = CAST[id], side = pair?.[1] === id ? -1 : 1, middle = pair?.[2] === id;
+  if (id === "human" && pair?.[1] === id) return [a.nowX + (narrow.matches ? 10 : 8), a.nowY + 9];  // clear of the approval card
+  return [a.nowX + side * (narrow.matches ? 13 : middle ? 6 : 7.5), a.nowY + (middle ? 2 : narrow.matches ? -3 : 9)];
+}
+function hold(id) { const [x, y] = hand(id); $("prop").style.left = x + "%"; $("prop").style.top = y + "%"; }
+function give(id) {
+  const prop = $("prop");
+  if (holder === id && !prop.hidden) return hold(id);
+  const from = holder && !prop.hidden ? [parseFloat(prop.style.left), parseFloat(prop.style.top)] : null;
+  holder = id; prop.hidden = false; hold(id);
+  if (!from || calm) return;
+  const [x, y] = hand(id), top = Math.min(from[1], y) - 26;
+  prop.animate([{ left: from[0] + "%", top: from[1] + "%", transform: "rotate(0)" }, { left: (from[0] + x) / 2 + "%", top: top + "%", transform: "rotate(-14deg) scale(1.25)" },
+    { left: x + "%", top: y + "%", transform: "rotate(0)" }], { duration: 1000, easing: "cubic-bezier(.4, 0, .3, 1)" });
+}
+function work(kind, id) { $("kind").textContent = kind; $("prop").style.setProperty("--c", CAST[id].color); stamp(); }
+function stamp(ok) {
+  const s = $("stamp"); s.hidden = ok == null;
+  if (ok == null) return;
+  s.className = ok ? "" : "no"; s.textContent = ok ? "✓" : "✗";
+  if (!calm) s.animate([{ transform: "scale(4) rotate(-40deg)", opacity: 0 }, { transform: "scale(.85) rotate(6deg)", opacity: 1, offset: .7 }, { transform: "none" }], { duration: 420, easing: "ease-in" });
+}
+function celebrate() {  // every agent's own shape colour, thrown from the middle
+  if (calm) return;
+  const colors = Object.values(CAST).map(a => a.color);
+  for (let i = 0; i < 56; i++) {
+    const bit = make("i"), turn = Math.random() * Math.PI * 2, far = 160 + Math.random() * 420;
+    bit.style.cssText = `left:50%;top:50%;background:${colors[i % colors.length]};border-radius:${["50%", "3px", "50% 50% 0 0"][i % 3]}`;
+    $("burst").append(bit);
+    bit.animate([{ transform: "scale(0)" }, { transform: `translate(${Math.cos(turn) * far}px, ${Math.sin(turn) * far * .6}px) rotate(${far}deg)`, offset: .55, opacity: 1 },
+      { transform: `translate(${Math.cos(turn) * far * 1.15}px, ${Math.sin(turn) * far * .6 + 260}px) rotate(${far * 2}deg)`, opacity: 0 }], { duration: 2200 + Math.random() * 900, easing: "cubic-bezier(.1, .7, .4, 1)" }).onfinish = () => bit.remove();
+  }
 }
 let focus = null, pointer = null, active = null;
 function lookAt(id) { focus = id; gaze(); }
@@ -264,41 +361,94 @@ function gaze() {
 let gazing = false;
 addEventListener("pointermove", e => { pointer = [e.clientX, e.clientY]; if (!focus && !gazing) { gazing = true; requestAnimationFrame(() => { gazing = false; gaze(); }); } });
 
-/* ---------- the shared speech bubble, its tail points at the speaker ---------- */
-let speaker = null, reveal = 0;
-function speak(id, text, { code = false, keep = false, title, working = false } = {}) {
-  if (!working) card();
-  if (!keep && speaker && speaker !== id && $("text").textContent && run) {
-    $("before").textContent = `${$("who").textContent}: ${$("text").textContent.replace(/\s+/g, " ").slice(0, 160)}`;
-    $("before").hidden = false;
+/* ---------- markdown, built as DOM nodes so model text can never become HTML ---------- */
+function inline(box, text) {
+  const parts = /(`+)(.+?)\1|\*\*(.+?)\*\*|__(.+?)__|(?<![\w*])\*(?!\s)([^*]+?)\*(?![\w*])/g;
+  let at = 0;
+  for (const m of text.matchAll(parts)) {
+    box.append(text.slice(at, m.index));
+    if (m[2] != null) box.append(make("code", "", m[2]));
+    else { const e = make(m[5] != null ? "em" : "strong"); inline(e, m[3] ?? m[4] ?? m[5]); box.append(e); }
+    at = m.index + m[0].length;
   }
-  speaker = id;
+  box.append(text.slice(at));
+}
+function markdown(box, source) {
+  const lines = source.replace(/\r/g, "").split("\n"), nodes = [];
+  let lists = [], para = null;
+  const add = node => { nodes.push(node); lists = []; para = null; return node; };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]; let m;
+    if (m = line.match(/^\s*(```|~~~)/)) {
+      const code = []; while (++i < lines.length && !lines[i].trim().startsWith(m[1])) code.push(lines[i]);
+      add(make("pre")).append(make("code", "", code.join("\n")));
+    } else if (!line.trim()) para = null;
+    else if (m = line.match(/^\s{0,3}#{1,6}\s+(.*)/)) inline(add(make("h3")), m[1].replace(/\s#+$/, ""));
+    else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) add(make("hr"));
+    else if (m = line.match(/^(\s*)([-*+•]|\d+[.)])\s+(.*)/)) {
+      const depth = m[1].length, tag = /\d/.test(m[2]) ? "ol" : "ul";
+      while (lists.length && lists.at(-1).depth > depth) lists.pop();
+      if (!lists.length || lists.at(-1).depth < depth) {
+        const list = make(tag); if (tag === "ol") list.start = parseInt(m[2]);
+        if (lists.length) lists.at(-1).list.lastChild.append(list); else nodes.push(list);
+        lists.push({ depth, list });
+      }
+      const li = make("li"); inline(li, m[3]); lists.at(-1).list.append(li); para = null;
+    } else if (/^\s*\|.*\|\s*$/.test(line)) {
+      const table = add(make("table"));
+      for (; i < lines.length && /^\s*\|/.test(lines[i]); i++) {
+        if (/^[\s|:-]+$/.test(lines[i])) continue;
+        const row = make("tr"); lines[i].trim().replace(/^\||\|$/g, "").split("|").forEach(c => { const td = make(table.children.length ? "td" : "th"); inline(td, c.trim()); row.append(td); });
+        table.append(row);
+      }
+      i--;
+    } else if (lists.length && /^\s/.test(line)) { const li = lists.at(-1).list.lastChild; li.append(make("br")); inline(li, line.trim()); }
+    else { if (para) para.append(make("br")); else para = add(make("p")); inline(para, line); }
+  }
+  box.replaceChildren(...nodes);
+}
+function say(text) { $("text").className = "md"; markdown($("text"), text); }
+
+/* ---------- speech bubbles, their tails point at the speakers ---------- */
+let speaker = null, reveal = 0;
+let earlier = null;  // who said the small bubble above
+function speak(id, text, { code = false, title, working = false } = {}) {
+  if (!working) card();
+  if (pair?.includes(speaker) && speaker !== id && $("text").textContent) {
+    $("before").textContent = $("text").innerText.replace(/\s+/g, " ").slice(0, 260);
+    $("before").hidden = !$("before").textContent; earlier = speaker;
+    $("before").classList.toggle("right", pair?.[1] === earlier);
+  }
+  speaker = id; hasFloor(id);
   $("who").textContent = title || CAST[id]?.name || "Team";
   $("model").textContent = working ? CAST[id]?.model || "" : "";
-  $("text").className = code ? "code" : "";
   clearInterval(reveal);
-  if (calm || code || text.length > 1200) $("text").textContent = text;
+  if (code) { $("text").className = "code"; $("text").textContent = text; }
+  else if (calm || text.length > 1200) say(text);
   else {  // words arrive at talking speed
     let n = 0; const step = Math.max(2, Math.ceil(text.length / 70));
-    $("text").textContent = "";
-    reveal = setInterval(() => { n += step; $("text").textContent = text.slice(0, n); if (n >= text.length) clearInterval(reveal); }, 22);
+    say("");
+    reveal = setInterval(() => { n += step; say(text.slice(0, n)); if (n >= text.length) clearInterval(reveal); }, 22);
   }
   $("text").scrollTop = 0;
 }
-(function tail() {
-  const s = $("stage").getBoundingClientRect(), poly = $("tail").firstElementChild, a = CAST[speaker];
-  if (a) {
-    const r = a.el.getBoundingClientRect(), t = $("bubble").getBoundingClientRect();
-    const px = r.left + r.width / 2 - s.left, py = r.top + r.height * .42 - s.top;
-    const cx = t.left + t.width / 2 - s.left, cy = t.top + t.height / 2 - s.top;
-    const d = Math.hypot(px - cx, py - cy) || 1, nx = -(py - cy) / d * 26, ny = (px - cx) / d * 26, reach = Math.max(0, d - r.width * .62) / d;
-    poly.setAttribute("points", `${cx + nx},${cy + ny} ${cx - nx},${cy - ny} ${cx + (px - cx) * reach},${cy + (py - cy) * reach}`);
-  } else poly.setAttribute("points", "");
-  requestAnimationFrame(tail);
+function point(poly, id, box) {
+  const a = CAST[id];
+  if (!a || box.hidden || !pair && !run && id !== speaker) return poly.setAttribute("points", "");
+  const s = $("stage").getBoundingClientRect(), r = a.el.getBoundingClientRect(), t = box.getBoundingClientRect();
+  const px = r.left + r.width / 2 - s.left, py = r.top + r.height * .42 - s.top;
+  // start from the part of the bubble that is nearest to the speaker, so two tails never cross
+  const cx = Math.min(Math.max(px, t.left - s.left + 40), t.right - s.left - 40), cy = Math.min(Math.max(py, t.top - s.top + 24), t.bottom - s.top - 24);
+  const d = Math.hypot(px - cx, py - cy) || 1, wide = Math.min(20, t.height / 3), nx = -(py - cy) / d * wide, ny = (px - cx) / d * wide, reach = Math.max(0, d - r.width * .56) / d;
+  poly.setAttribute("points", `${cx + nx},${cy + ny} ${cx - nx},${cy - ny} ${cx + (px - cx) * reach},${cy + (py - cy) * reach}`);
+}
+(function tails() {
+  const [old, now] = $("tail").children;
+  point(old, earlier, $("before")); point(now, speaker, $("bubble"));
+  requestAnimationFrame(tails);
 })();
 
 /* ---------- turning audit events into behaviour ---------- */
-const PARTNER = { challenger: "planner", checker: "tester", reviewer: "coder" };
 const file = d => (d.match(/"path": "((?:[^"\\]|\\.)*)"/)?.[1] || "a file").split("/").pop();
 function toolArgs(d) { try { return JSON.parse(d.slice(d.indexOf("{"))); } catch { return {}; } }
 function describe(e) {
@@ -321,14 +471,16 @@ function step(id) {
   if (at >= 0) markSteps(at);
 }
 function markSteps(at) { [...$("steps").children].forEach((li, i) => { li.className = i < at ? "done" : i === at ? "now" : ""; if (i === at) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); }); }
-function activate(id) {
-  if (active === id) return;
-  if (active && CAST[active]) { mood(active); CAST[active].el.classList.remove("active"); seat(active); }
-  active = id;
-  if (!CAST[id]) return;
-  CAST[id].el.classList.add("active");
-  PARTNER[id] ? visit(id, PARTNER[id]) : place(id, CAST[id].x + (50 - CAST[id].x) * .1, CAST[id].y + (50 - CAST[id].y) * .1);
-  step(id); lookAt(id);
+function activate(id, job) {
+  const scene = SCENE[job || id];
+  if (!pair || pair.join() !== [scene[0], scene[1], scene[2]].join()) setScene(...scene);
+  if (active !== id) {
+    if (CAST[active]) CAST[active].el.classList.remove("active");
+    active = id; CAST[id].el.classList.add("active");
+  }
+  if (job) markSteps(3); else step(id);
+  lookAt(id); hasFloor(id);
+  for (const p of pair) if (p && p !== id && !/arguing|sad|happy|recoil/.test(CAST[p].el.className)) mood(p, "listening");
 }
 const everyone = (name, mouth) => Object.keys(CAST).forEach(id => mood(id, name, mouth));
 
@@ -342,16 +494,22 @@ const TURN = {
   checker: () => ["Recomputing every expected value in the new tests", "Next: the Coder starts, or the tests go back"],
   coder: n => [n > 1 ? "Fixing what the test run found" : "Writing the code that makes the tests pass", "Next: the full test suite, then the Reviewer"],
   reviewer: () => ["Reading the finished change, looking for problems", "Next: you approve or reject the change"],
+  referee: () => ["Settling the argument: is the test wrong, or the code?", "Next: whoever is wrong fixes their part"],
+  fix_tests: () => ["Correcting the test the referee ruled against", "Next: the tests run again"],
 };
-let turns = {}, live = null, liveMood = "", tokens = 0;
+let turns = {}, job = "", live = null, liveMood = "", tokens = 0;
 function card(doing = "", next = "") {
   $("doing").textContent = doing; $("doing").hidden = !doing;
   $("next").textContent = next; $("next").hidden = !next;
   if (!doing) { $("trail").replaceChildren(); $("trail").hidden = true; $("clock").textContent = ""; $("model").textContent = ""; }
 }
 function startTurn(e) {
-  const id = e.actor, n = turns[id] = (turns[id] || 0) + 1, [doing, next] = TURN[id](n);
-  let files = []; try { files = JSON.parse(e.detail).files; } catch { /* runs from before this was recorded */ }
+  const id = e.actor;
+  let files = [], n = 1; try { ({ files, job = "" } = JSON.parse(e.detail)); } catch { job = ""; /* runs from before this was recorded */ }
+  if (!job) n = turns[id] = (turns[id] || 0) + 1;
+  activate(id, job); give(id);
+  if (id === "planner") work("Plan", id); else if (id === "reviewer") work("Change", "coder"); else if (["tester", "coder", "librarian"].includes(id)) stamp();
+  const [doing, next] = TURN[job || id](n);
   tokens = 0; liveMood = "";
   $("trail").replaceChildren(); $("trail").hidden = true;
   speak(id, files.length ? `I have the whole project in front of me:\n${files.join("\n")}` : "", { working: true });
@@ -374,7 +532,7 @@ function renderLive() {
   }
   if (id !== active) return;
   $("clock").textContent = clock + (tokens ? ` · ${tokens.toLocaleString()} tokens so far` : "");
-  const name = CAST[id].name, base = TURN[id](turns[id] || 1)[0];
+  const name = CAST[id].name, base = TURN[job || id](turns[id] || 1)[0];
   $("doing").hidden = false;
   $("doing").textContent = live.phase === "waiting" && seconds > 20 ? "Waiting for the model. It may be loading, or busy with another run" : base;
   $("status").textContent = { waiting: `${name} is taking it in`, thinking: `${name} is thinking it through`, speaking: `${name} is talking`, working: `${name} is preparing the next step` }[live.phase];
@@ -382,8 +540,7 @@ function renderLive() {
   if (wanted !== liveMood) mood(id, liveMood = wanted);
   if (live.text) {
     clearInterval(reveal);
-    $("text").className = live.phase === "thinking" ? "thought" : "";
-    $("text").textContent = live.text; $("text").scrollTop = $("text").scrollHeight;
+    say(live.text); $("text").classList.toggle("thought", live.phase === "thinking"); $("text").scrollTop = $("text").scrollHeight;
   }
 }
 setInterval(renderLive, 500);
@@ -392,7 +549,8 @@ setInterval(renderLive, 500);
 function act(e) {
   const id = e.actor, text = describe(e);
   if (e.event === "tests") {
-    const ok = e.detail.startsWith("passed"), expected = !ok && ["tester", "checker"].includes(active);
+    const ok = e.detail.startsWith("passed"), expected = !ok && ["tester", "checker"].includes(active) && !job;
+    if (!expected && active !== "human") stamp(ok);
     if (expected) { mood("tester", "happy"); speak("tester", "The new tests fail, as they should: the feature doesn't exist yet."); return 2400; }
     everyone(ok ? "happy" : "sad");
     speak(CAST[active] ? active : "human", ok ? text : `${text}.\n${e.detail.split("\n").slice(1).join("\n").trim().slice(-400)}`, { title: "Test run" });
@@ -400,14 +558,12 @@ function act(e) {
   }
   if (id === "system") {
     everyone(e.event === "error" ? "sad" : e.event === "apply" ? "happy" : "");
-    if (e.event === "apply") markSteps(5);
+    if (e.event === "apply") { markSteps(5); stamp(true); }
     speaker = null; speak(null, text);
     return 1100;
   }
   if (!CAST[id]) return 0;
-  if (active && !CAST[active]?.el.classList.contains("active")) active = null;
-  Object.keys(CAST).forEach(other => { if (other !== id && !(active === other)) mood(other); });
-  activate(id);
+  if (e.event !== "start" && !(id === "human" && pair)) activate(id, id === "human" ? "" : job);
   if (e.event === "start") { startTurn(e); mood(id, "thinking"); return 1200; }
   if (e.event === "stats") { try { tokens += JSON.parse(e.detail).tokens; } catch { /* cut off */ } return 0; }
   if (e.event === "result") {  // the real content the agent is looking at
@@ -417,20 +573,28 @@ function act(e) {
   }
   if (silent(e)) return 0;
   if (e.event === "model") {
-    const objects = id === "challenger" ? !/^no objections/i.test(e.detail.trim()) : id === "checker" && /VERDICT: WRONG/i.test(e.detail);
+    const said = e.detail.trim(), final = /VERDICT: (TEST |CODE )?(WRONG|OK)\W*$/i.exec(said);
+    const objects = id === "challenger" ? !/^no objections/i.test(said) : !!final && /WRONG/i.test(final[0]);
     mood(id, objects ? "talking arguing" : "talking");
-    if (PARTNER[id]) { lookAt(id); mood(PARTNER[id], objects ? "sad" : "", objects ? "frown" : "smile"); }
-    if ($("text").textContent !== text) speak(id, text, { working: true });
-    $("text").className = "";
+    if (job === "referee" && final) {
+      const loser = /TEST/i.test(final[0]) ? "tester" : "coder";
+      mood(loser, "recoil", "frown"); mood(loser === "tester" ? "coder" : "tester", "happy"); stamp(false);
+    } else if (id === "challenger" || final) { mood(other(id), objects ? "recoil" : "happy", objects ? "frown" : "smile"); stamp(!objects); }
+    if (live?.actor === id && live.phase === "speaking" && live.text.trim().endsWith(text.trim().slice(-80)) && speaker === id) { clearInterval(reveal); say(text); }
+    else speak(id, text, { working: true });
     if (live?.actor === id && live.phase === "speaking") return 900;  // people already watched it being written
     return Math.min(7000, 1600 + text.length * 14);
   }
-  if (id === "human") { mood(id, "talking"); speak(id, text); return 2000; }
+  if (id === "human") {
+    if (e.event === "task") { work("Task", id); give(id); } else stamp(e.detail === "approved");
+    mood(id, "talking"); speak(id, text); return 2000;
+  }
   liveMood = "";
   trail(text, e.event !== "tool");
   if (e.event === "blocked") { mood(id, "blocked"); speak(id, text, { working: true }); return 2000; }
   mood(id, "working");
   const args = toolArgs(e.detail), code = args.content || args.new;
+  if (code) { work({ librarian: "Library", tester: "Tests", coder: "Code" }[id] || "Work", id); give(id); }
   speak(id, code || text, { code: !!code, working: true });
   return code ? 3200 : 900;
 }
@@ -443,8 +607,11 @@ function record(e) {
   box.append(make("strong", "", who?.name || "Team"));
   const more = said ? (text.length > 260 ? text : "") : ["tool", "tests"].includes(e.event) && e.detail.length > 60 ? e.detail : "";
   if (more) {
-    const d = make("details"); d.append(make("summary", said ? "" : "act", said ? text.slice(0, 200) + "…" : text), make("p", "", more)); box.append(d);
-  } else box.append(make("p", said ? "" : "act", text));
+    const d = make("details"); const full = make(said ? "div" : "p", said ? "md" : "");
+    if (said) markdown(full, more); else full.textContent = more;
+    d.append(make("summary", said ? "" : "act", said ? text.replace(/[*`#]/g, "").slice(0, 200) + "…" : text), full); box.append(d);
+  } else if (said) { const words = make("div", "md"); markdown(words, text); box.append(words); }
+  else box.append(make("p", "act", text));
   li.append(dot, box);
   const log = $("log"), end = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   log.querySelector(".none")?.remove();
@@ -475,6 +642,7 @@ function skip() {  // jump to the latest moment
   if (lastSpoken && events.indexOf(lastSpoken) > from) act(lastSpoken);
   if (state) settle(state);
 }
+let lastEnd = null;
 function settle(s) {
   $("stage").classList.toggle("deciding", s.status === "waiting");
   $("choice").hidden = s.status !== "waiting";
@@ -482,34 +650,34 @@ function settle(s) {
   $("stop").hidden = s.status !== "running"; $("stop").disabled = false;
   $("yes").disabled = $("no").disabled = $("resume").disabled = false;
   if (s.status === "running") { $("status").textContent = "The team is working"; return; }
-  if (active && CAST[active]) { CAST[active].el.classList.remove("active"); seat(active); }
-  active = null;
+  if (CAST[active]) CAST[active].el.classList.remove("active");
+  active = null; job = "";
   if (s.status === "waiting") {
     $("status").textContent = "Your turn";
-    everyone(""); mood("human", "asked", "smile"); lookAt("human");
+    const from = /plan/i.test(s.question) ? "planner" : /librar/i.test(s.question) ? "librarian" : "reviewer";
+    setScene(from, "human"); everyone(""); mood(from, "listening", "smile"); mood("human", "asked", "smile"); lookAt("human"); give("human"); hasFloor("human");
+    $("before").hidden = true; earlier = null;
     speak("human", "", { title: s.question });
-    speaker = null;
     showContent(s.content);
   } else if (s.status === "paused") {
     everyone(""); $("status").textContent = "This run stopped partway. It can continue from its last finished step.";
   } else {
     const done = s.result.startsWith("done");
-    everyone(done ? "happy" : "sad"); if (done) markSteps(6);
+    leaveScene(); focus = null; gaze(); earlier = null; $("before").hidden = true;
+    everyone(done ? "happy" : "sad"); if (done) { markSteps(6); if (s !== lastEnd) celebrate(); } lastEnd = s;
     $("status").textContent = done ? "Done" : "Stopped";
     speaker = null; speak(null, done ? s.result.replace("done: branch", "Done. The change is on branch") : s.result[0].toUpperCase() + s.result.slice(1));
   }
 }
 function showContent(text) {
-  const box = $("text"), diff = /^diff --git/m.test(text);
-  clearInterval(reveal); box.textContent = ""; box.className = diff ? "code" : "";
-  let inDiff = false;
-  for (const line of text.split("\n")) {
-    if (/^diff --git/.test(line)) inDiff = true;
-    if (/^Reviewer \(advisory\):/.test(line)) inDiff = false;
-    const cls = !inDiff ? "" : /^(diff|index|@@|\+\+\+|---|new file)/.test(line) ? "meta" : line[0] === "+" ? "add" : line[0] === "-" ? "del" : "";
-    box.append(make("div", cls, line || " "));
+  const box = $("text"), at = text.search(/^diff --git/m), words = make("div", "md"), nodes = [];
+  clearInterval(reveal);
+  if (at !== 0) { markdown(words, at < 0 ? text : text.slice(0, at)); nodes.push(words); }
+  if (at >= 0) for (const line of text.slice(at).split("\n")) {
+    const cls = /^(diff|index|@@|\+\+\+|---|new file)/.test(line) ? "meta" : line[0] === "+" ? "add" : line[0] === "-" ? "del" : "";
+    nodes.push(make("div", cls, line || " "));
   }
-  box.scrollTop = 0;
+  box.className = at >= 0 ? "code" : ""; box.replaceChildren(...nodes); box.scrollTop = 0;
 }
 
 /* ---------- server ---------- */
@@ -546,7 +714,7 @@ function open(id) {
 }
 function home() {
   source?.close(); source = null; clearQueue(); clearInterval(reveal); fail();
-  turns = {}; live = null; card();
+  turns = {}; job = ""; live = null; earlier = null; card(); leaveScene();
   run = null; state = null; past = []; active = null; speaker = null; focus = null;
   history.replaceState(null, "", location.pathname);
   $("stage").classList.remove("deciding"); $("choice").hidden = $("before").hidden = $("bar").hidden = $("resume").hidden = $("stop").hidden = true; $("form").hidden = false;
@@ -572,7 +740,7 @@ $("stop").onclick = async () => {
 $("skip").onclick = skip;
 $("new").onclick = home;
 $("replay").onclick = () => {
-  clearQueue(); turns = {}; card(); active = null; $("before").hidden = true; $("stage").classList.remove("deciding"); $("choice").hidden = true;
+  clearQueue(); turns = {}; job = ""; earlier = null; live = null; card(); leaveScene(); active = null; lastEnd = null; speaker = null; $("text").replaceChildren(); $("before").hidden = true; $("stage").classList.remove("deciding"); $("choice").hidden = true;
   Object.keys(CAST).forEach(id => { mood(id); CAST[id].el.classList.remove("active"); seat(id); }); markSteps(-1);
   $("status").textContent = "Replaying"; enqueue([...past, ...(state ? [{ state }] : [])]);
 };

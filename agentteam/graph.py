@@ -12,13 +12,16 @@ from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_ollama import ChatOllama
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
+from ollama import ResponseError
 
 from . import sandbox, stacks
 from .gateway import SECRET, Gateway, audit
 
 MAX_STEPS = 30
+MAX_GARBLED = 4  # per turn
 MAX_ATTEMPTS = 4  # first try plus 3 retries
 MAX_TEST_ATTEMPTS = 3
+MAX_DISPUTES = 2  # how often tests may be corrected after coding started
 MAX_DIFF_LINES = 800
 MODELS = {
     "planner": "qwen3.5:27b", "challenger": "qwen3.5:27b", "librarian": "qwen3-coder:30b", "tester": "qwen3-coder:30b", "coder": "qwen3-coder:30b", "reviewer": "qwen3.5:27b",
@@ -38,23 +41,36 @@ PROMPTS = {
     " new libraries needed.",
     "challenger": "You challenge the planner's plan before any work starts. Speak to the planner directly. Check it"
     " against the task and the code: work through every formula with a concrete example, rounding included, and look"
-    " for missed requirements, wrong assumptions, needless work and simpler ways. Give at most five objections, each"
-    " with the reason. Do not invent problems: if the plan is right, reply exactly 'No objections.'",
+    " for missed requirements, wrong assumptions, needless work and simpler ways. Think briefly. Raise only what would make the"
+    " result wrong, at most three points, each with the reason. Wording, missing detail and style do not count. If the"
+    " plan leads to a correct result, reply exactly 'No objections.'",
     "librarian": "You add libraries. Add only the libraries named in the plan to the project's dependency file, with"
     " a version, and change nothing else. When done, reply with one sentence.",
     "tester": "You are the test writer. Before the feature exists, write new tests that check the behaviour in the"
-    " plan. Read existing tests first and copy their style. Test only what the task and plan state. Write {hint}."
+    " plan. Read existing tests first and copy their style. Test only what the task states. Use the shortest"
+    " possible inputs and check one rule per assertion, so every expected value is obvious: long or combined inputs lead"
+    " to wrong expected values. Write {hint}."
     " You can only create new test files: never write the implementation, someone else"
     " does that next. When the files are written, reply with one sentence.",
     "coder": "You are the coder. Implement the plan with the smallest clean change so all tests pass. Read files"
-    " before editing. Call run_tests to check your work. When tests pass, reply with one sentence.",
+    " before editing. Call run_tests to check your work. No scratch or debug files. When tests pass, reply with one"
+    " sentence. If you are sure a test contradicts the task, stop and say which assertion, what it expects, what your"
+    " code returns and why the test is wrong. A referee will decide.",
+    "referee": "You are the referee. The coder's code fails a test. Decide from the task alone who is wrong. Take the"
+    " first failing assertion. Write its input one character or value at a time, in order, next to the output the"
+    " task requires for each. Join those to get the correct result. Then compare it with what the test expects and"
+    " with what the code returned. Never call a test wrong only because the code disagrees with it. State the correct"
+    " value and who has to fix what. End with one line: 'VERDICT: TEST WRONG' or 'VERDICT: CODE WRONG'.",
+    "fix_tests": "You are the test writer. The referee ruled that one of your tests is wrong. Correct exactly the"
+    " assertions named in the ruling, with edit_file, and change nothing else. Never remove an assertion. When done,"
+    " reply with one sentence.",
     "checker": "You check new tests before anyone implements the feature. They fail now, that is expected. Work only"
     " from the task: comments and formulas in the tests may be wrong. For every assertion, first compute the exact"
     " result with decimals, then apply the task's rounding to that final result, then compare. Also check that each rule in the task, rounding included, has a test that a wrong implementation"
     " would fail. List each wrong assertion with the correct value, and each missing case. End with one line:"
     " 'VERDICT: OK' or 'VERDICT: WRONG'.",
     "reviewer": "You are the reviewer. The tests already pass. Check the diff for bugs, security problems, missed"
-    " requirements and weak tests. Use the tools for context. Reply with a short list of concrete problems, or"
+    " requirements, weak tests and leftover files. Use the tools for context. Reply with a short list of concrete problems, or"
     " exactly 'No problems found.'",
 }
 
@@ -75,6 +91,9 @@ class State(TypedDict, total=False):
     manifest_diff: str
     feedback: str
     attempts: int
+    claim: str  # the coder's last words while tests fail
+    disputes: int
+    rulings: list[str]
     diff: str
     review: str
     status: str  # set only when the run is over
@@ -125,27 +144,38 @@ def build(saver, runs: Path, llm=ollama):
         log(s)("system", "tests", "passed" if ok else f"failed\n{out[-1500:]}")
         return ok, out
 
-    def agent(s: State, role: str, request: str) -> str:
+    def agent(s: State, role: str, request: str, job: str = "") -> str:
         stack = stacks.by_name(s["stack"])
         gate = Gateway(run_dir(s) / "repo", role, stack, s["image"], set(s["original"]), log(s))
         model = llm(role).bind_tools(gate.tools())
-        system = COMMON.format(stack=stack.name) + PROMPTS[role].format(hint=stack.test_hint)
+        system = COMMON.format(stack=stack.name) + PROMPTS[job or role].format(hint=stack.test_hint)
         overview, seen = gate.overview()
-        log(s)(role, "start", json.dumps({"model": MODELS[role], "files": seen}))
+        log(s)(role, "start", json.dumps({"model": MODELS[role], "files": seen, "job": job}))
         messages = [SystemMessage(system), HumanMessage(f"{overview}\n\n{request}")]
+        garbled = 0
         for _ in range(MAX_STEPS):
             reply, text, thought, shown = None, "", "", 0.0
             began = time.time()
             show(s, role, "waiting", began)
-            for chunk in model.stream(messages):  # streaming, so Stop also works in the middle of an answer
-                check_stop(s)
-                reply = chunk if reply is None else reply + chunk
-                text += chunk.text
-                thought += chunk.additional_kwargs.get("reasoning_content") or ""
-                if time.time() - shown > 0.25:
-                    shown = time.time()
-                    phase = "speaking" if text else "thinking" if thought else "working"
-                    show(s, role, phase, began, text or thought)
+            try:
+                for chunk in model.stream(messages):  # streaming, so Stop also works in the middle of an answer
+                    check_stop(s)
+                    reply = chunk if reply is None else reply + chunk
+                    text += chunk.text
+                    thought += chunk.additional_kwargs.get("reasoning_content") or ""
+                    if time.time() - shown > 0.25:
+                        shown = time.time()
+                        phase = "speaking" if text else "thinking" if thought else "working"
+                        show(s, role, phase, began, text or thought)
+            except ResponseError as e:  # Ollama could not parse the model's tool call: ask again
+                garbled += 1
+                log(s)(role, "tool_error", f"unreadable answer: {e}")
+                if garbled == MAX_GARBLED:
+                    return ""
+                # The same question would get the same broken answer, so change the question.
+                messages.append(HumanMessage("Your last tool call was cut off and could not be read. Make one complete tool"
+                                             " call, or reply without a tool."))  # fmt: skip
+                continue
             tokens = (reply.usage_metadata or {}).get("output_tokens", 0)
             log(s)(role, "stats", json.dumps({"seconds": round(time.time() - began, 1), "tokens": tokens}))
             messages.append(reply)
@@ -219,22 +249,30 @@ def build(saver, runs: Path, llm=ollama):
         ok, out = test({**s, "image": image})
         return {"image": image} if ok else {"status": f"stopped: the new libraries break existing tests\n{out}"}
 
+    def new_tests(s: State) -> dict[str, str]:
+        """Test files written in this run, by path."""
+        names = git(run_dir(s), "ls-files", "--others", "--exclude-standard").splitlines()
+        is_test = stacks.by_name(s["stack"]).test_path
+        return {n: (run_dir(s) / "repo" / n).read_text() for n in names if is_test.search(n)}
+
+    def listing(files: dict[str, str]) -> str:
+        return "\n\n".join(f"{name}:\n{text}" for name, text in files.items())
+
     def write_tests(s: State) -> State:
         git(run_dir(s), "add", "-A")  # an approved library is not a leftover
         request = f"Task:\n{s['task']}\n\nPlan:\n{s['plan']}"
         for _ in range(MAX_TEST_ATTEMPTS):
             git(run_dir(s), "clean", "-fdq")  # leftovers of a rejected attempt would break the next one
             agent(s, "tester", request)
-            changed = git(run_dir(s), "ls-files", "--others", "--exclude-standard").strip()
+            changed = new_tests(s)
             if not changed:
                 problem = "you wrote no test file"
             elif test(s)[0]:
                 problem = "they pass although nothing is implemented yet"
             else:
-                files = "\n\n".join(f"{f}:\n{(run_dir(s) / 'repo' / f).read_text()}" for f in changed.splitlines())
-                problem = agent(s, "checker", f"Task:\n{s['task']}\n\nNew tests:\n{files}")
+                problem = agent(s, "checker", f"Task:\n{s['task']}\n\nNew tests:\n{listing(changed)}")
                 if problem.strip().upper().rstrip("*.` ").endswith("VERDICT: OK"):
-                    return {"attempts": 0, "feedback": ""}
+                    return {"attempts": 0, "feedback": "", "disputes": 0, "rulings": []}
             request += f"\n\nYour last attempt is not usable:\n{problem}\nFix that."
         return {"status": f"stopped: could not write usable tests\n{problem}"}
 
@@ -242,14 +280,34 @@ def build(saver, runs: Path, llm=ollama):
         request = f"Task:\n{s['task']}\n\nPlan:\n{s['plan']}"
         if s["feedback"]:
             request += f"\n\nYour earlier attempt still fails. Test output:\n{s['feedback']}"
-        agent(s, "coder", request)
+        claim = agent(s, "coder", request)
         ok, out = test(s)
-        attempts = s["attempts"] + 1
-        if ok:
-            return {"attempts": attempts, "feedback": ""}
-        if attempts == MAX_ATTEMPTS:
-            return {"attempts": attempts, "status": f"stopped: tests still fail after {attempts} attempts\n{out}"}
-        return {"attempts": attempts, "feedback": out}
+        return {"attempts": s["attempts"] + 1, "feedback": "" if ok else out, "claim": claim}
+
+    def dispute(s: State) -> State:
+        """Tests fail: the test may be wrong, not the code. Without this the coder could never win."""
+        out, tests = s["feedback"], new_tests(s)
+        update: State = {}
+        ruling = agent(
+            s, "checker", f"Task:\n{s['task']}\n\nNew tests:\n{listing(tests)}\n\nTest output:\n{out}\n\nThe coder says:\n"
+            f"{s['claim'] or '(nothing)'}", "referee",
+        )  # fmt: skip
+        if ruling.strip().upper().rstrip("*.` ").endswith("VERDICT: TEST WRONG") and s["disputes"] < MAX_DISPUTES:
+            agent(s, "tester", f"Task:\n{s['task']}\n\nYour tests:\n{listing(tests)}\n\nRuling:\n{ruling}", "fix_tests")
+            fixed = new_tests(s)
+            if listing(fixed).count("assert") < listing(tests).count("assert"):
+                for name, text in tests.items():
+                    (run_dir(s) / "repo" / name).write_text(text)
+                log(s)("tester", "blocked", "assertions may be corrected but not removed; the tests were restored | fix")
+            elif fixed != tests:
+                update = {"disputes": s["disputes"] + 1, "rulings": [*s["rulings"], ruling]}
+                ok, out = test(s)
+                if ok:
+                    return {**update, "feedback": ""}
+                ruling = "Your last objection was right and that test is corrected. The output above is what fails now."
+        if s["attempts"] >= MAX_ATTEMPTS:
+            return {**update, "status": f"stopped: tests still fail after {s['attempts']} attempts\n{out}"}
+        return {**update, "feedback": f"{out}\n\nThe referee's ruling:\n{ruling}"}
 
     def review(s: State) -> State:
         git(run_dir(s), "add", "-A")
@@ -264,6 +322,9 @@ def build(saver, runs: Path, llm=ollama):
 
     def approve_diff(s: State) -> State:
         content = f"Reviewer (advisory):\n{s['review']}\n\n{s['diff']}"
+        if s["rulings"]:
+            rulings = "\n\n".join(s["rulings"])
+            content = f"**Tests were corrected after coding started. Check that you agree:**\n{rulings}\n\n{content}"
         ok = interrupt({"question": "Tests pass. Put this diff on a new branch?", "content": content})
         log(s)("human", "diff", "approved" if ok is True else "rejected")
         return {} if ok is True else {"status": "rejected at diff"}
@@ -282,18 +343,19 @@ def build(saver, runs: Path, llm=ollama):
         return {"status": f"done: branch {branch}"}
 
     g = StateGraph(State)
-    steps = [prepare, plan, approve_plan, dependencies, approve_dependencies, write_tests, code, review,
+    steps = [prepare, plan, approve_plan, dependencies, approve_dependencies, write_tests, code, dispute, review,
              approve_diff, apply]  # fmt: skip
     for step in steps:
         g.add_node(step.__name__, step)
     g.add_edge(START, "prepare")
     for step, following in itertools.pairwise(steps):
-        if step is not code:
+        if step not in (code, dispute):
             g.add_conditional_edges(
                 step.__name__, lambda s, n=following.__name__: END if s.get("status") else n, [following.__name__, END]
             )
+    g.add_conditional_edges("code", lambda s: "dispute" if s["feedback"] else "review", ["dispute", "review"])
     g.add_conditional_edges(
-        "code", lambda s: END if s.get("status") else "code" if s["feedback"] else "review", ["code", "review", END]
+        "dispute", lambda s: END if s.get("status") else "code" if s["feedback"] else "review", ["code", "review", END]
     )
     g.add_edge("apply", END)
     return g.compile(checkpointer=saver)

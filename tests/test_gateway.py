@@ -108,3 +108,18 @@ def test_overview_has_code_but_no_secrets(gate, monkeypatch):
     monkeypatch.setattr("agentteam.gateway.MAX_OVERVIEW", 10)
     text, seen = gate("planner").overview()
     assert "app.py" in text and "x = 1" not in text and not seen
+
+
+def test_coder_must_stop_guessing(gate, monkeypatch):
+    monkeypatch.setattr("agentteam.sandbox.run_tests", lambda *a: (False, "out"))
+    g = gate("coder")
+    for n in range(4):
+        g.call("write_file", {"path": "app.py", "content": f"x = {n}\n"})
+        answer = g.call("run_tests", {})
+    assert answer.startswith("BLOCKED: too many failing runs")
+
+
+def test_no_java_scratch_files(gate):
+    g = gate("coder", "java")
+    assert g.call("write_file", {"path": "Debug.java", "content": "class Debug {}"}).startswith("BLOCKED")
+    assert g.call("write_file", {"path": "src/main/java/demo/A.java", "content": "class A {}"}).startswith("wrote")

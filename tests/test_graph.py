@@ -6,6 +6,7 @@ import pytest
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
+from ollama import ResponseError
 
 from agentteam import graph, sandbox
 from agentteam.cli import start
@@ -21,6 +22,8 @@ GOOD = write("cart.py", "VAT = 1\n")
 BAD = write("cart.py", "WRONG = 1\n")
 OK = AIMessage("ok")
 FINE = AIMessage("No objections.")
+CODE_WRONG = AIMessage("The code is wrong.\nVERDICT: CODE WRONG")
+TEST_WRONG = AIMessage("Swapped.\n**VERDICT: TEST WRONG**")
 SOUND = AIMessage("All values recomputed.\n**VERDICT: OK**")
 
 
@@ -32,7 +35,9 @@ def run(demo, tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "build_image", lambda *a: "img")
 
     def fake_tests(repo, image, stack):
-        return not (repo / "tests/test_vat.py").exists() or "VAT" in (repo / "cart.py").read_text(), "output"
+        test = repo / "tests/test_vat.py"
+        ok = not test.exists() or "FIXED" in test.read_text() or "VAT" in (repo / "cart.py").read_text()
+        return ok, "output"
 
     monkeypatch.setattr(sandbox, "run_tests", fake_tests)
 
@@ -44,7 +49,10 @@ def run(demo, tmp_path, monkeypatch):
                 return self
 
             def stream(self, messages):
-                yield next(script)
+                reply = next(script)
+                if isinstance(reply, Exception):
+                    raise reply
+                yield reply
 
         payload = start(source, task, runs)
         config = {"configurable": {"thread_id": payload["run_id"]}}
@@ -61,7 +69,7 @@ def run(demo, tmp_path, monkeypatch):
 
 
 def test_retry_then_deliver(run):
-    result, branches = run([AIMessage("plan"), FINE, TEST, OK, SOUND, BAD, OK, GOOD, OK, AIMessage("No problems found.")], [True, True])
+    result, branches = run([AIMessage("plan"), FINE, TEST, OK, SOUND, BAD, OK, CODE_WRONG, GOOD, OK, AIMessage("No problems found.")], [True, True])
     assert result["status"].startswith("done")
     assert result["attempts"] == 2
     assert "+VAT = 1" in result["diff"]
@@ -79,7 +87,7 @@ def test_rejected_diff_creates_no_branch(run):
 
 
 def test_gives_up_after_max_attempts(run):
-    result, branches = run([AIMessage("plan"), FINE, TEST, OK, SOUND, *[BAD, OK] * graph.MAX_ATTEMPTS], [True])
+    result, branches = run([AIMessage("plan"), FINE, TEST, OK, SOUND, *[BAD, OK, CODE_WRONG] * graph.MAX_ATTEMPTS], [True])
     assert "still fail after 4 attempts" in result["status"] and not branches
 
 
@@ -135,3 +143,31 @@ def test_rejected_tests_are_removed(run):
     result, _ = run(replies, [True, True, True])
     assert result["status"].startswith("done")
     assert "test_stale" not in result["diff"] and "+humanize" in result["diff"]
+
+
+def test_wrong_test_is_corrected_after_a_dispute(run):
+    # fake_tests passes once cart.py has VAT, or once the disputed test is gone from the file
+    strict = write("tests/test_vat.py", "def test_vat():\n    assert 1 == 2\n")
+    fixed = write("tests/test_vat.py", "def test_vat():\n    assert 1 == 1  # FIXED\n")
+    replies = [AIMessage("plan"), FINE, strict, OK, SOUND, BAD, OK, TEST_WRONG, fixed, OK, AIMessage("fine")]
+    result, _ = run(replies, [True, True])
+    assert result["status"].startswith("done") and result["attempts"] == 1
+    assert "Swapped." in result["rulings"][0] and "FIXED" in result["diff"]
+
+
+def test_a_ruling_cannot_remove_assertions(run):
+    strict = write("tests/test_vat.py", "def test_vat():\n    assert 1 == 2\n")
+    gutted = write("tests/test_vat.py", "def test_vat():\n    pass  # FIXED\n")
+    replies = [AIMessage("plan"), FINE, strict, OK, SOUND, BAD, OK, TEST_WRONG, gutted, OK, GOOD, OK, AIMessage("fine")]
+    result, _ = run(replies, [True, True])
+    assert "assert 1 == 2" in result["diff"] and "FIXED" not in result["diff"] and not result["rulings"]
+
+
+def test_garbled_model_answer_is_retried(run):
+    result, _ = run([ResponseError("XML syntax error"), AIMessage("plan"), FINE], [False])
+    assert result["status"] == "rejected at plan"
+
+
+def test_endless_garbled_answers_end_the_turn(run):
+    result, _ = run([ResponseError("XML syntax error")] * graph.MAX_GARBLED, [])
+    assert "no plan" in result["status"]

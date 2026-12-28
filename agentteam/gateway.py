@@ -26,6 +26,7 @@ PROTECTED = (
 )  # fmt: skip
 PROTECTED_DIRS = {".git", ".github", ".mvn"}
 MAX_FILE = 100_000
+MAX_FAILED_RUNS = 3  # per turn, then the coder must explain instead of guessing on
 MAX_OVERVIEW = 30_000  # characters, about a quarter of the models' context
 READ_ONLY = {"list_files", "read_file", "search"}
 ROLE_TOOLS = {
@@ -62,6 +63,7 @@ class Gateway:
         self.original = original  # files in the user's commit
         self.log = log
         self.unchanged = False  # since the last run_tests
+        self.failed_runs = 0
 
     def _path(self, path: str) -> tuple[Path, str]:
         full = (self.repo / path).resolve()  # resolves symlinks, so links out of the repo are caught
@@ -90,6 +92,8 @@ class Gateway:
                     raise Blocked(f"{other} already has this file name; edit it if it is yours, or use another name")
         if self.role == "coder" and is_test:
             raise Blocked("test files are read-only; change the implementation instead")
+        if self.role == "coder" and rel.endswith(".java") and "src/main/" not in rel:
+            raise Blocked("Java code belongs under src/main; scratch files are not allowed")
         if len(content) > MAX_FILE:
             raise Blocked("file is too large")
         if SECRET.search(content):
@@ -162,8 +166,12 @@ class Gateway:
         """Run the project's whole test suite in the sandbox."""
         if self.unchanged:
             raise Blocked("nothing changed since the last test run; edit the code, or reply without a tool to finish")
+        if self.failed_runs == MAX_FAILED_RUNS:
+            raise Blocked("too many failing runs; reply now without a tool: which assertion fails, what it expects, what"
+                          " the code returns, and whether the task says the test or the code is wrong")  # fmt: skip
         self.unchanged = True
         ok, output = sandbox.run_tests(self.repo, self.image, self.stack)
+        self.failed_runs += not ok
         return ("PASSED\n" if ok else "FAILED\n") + output
 
     def tools(self) -> list:
