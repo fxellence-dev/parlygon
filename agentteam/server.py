@@ -8,6 +8,7 @@ import sqlite3
 import subprocess
 import threading
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
@@ -129,6 +130,11 @@ class Answer(BaseModel):
 @app.get("/")
 def page():
     return FileResponse(Path(__file__).with_name("app.html"))
+
+
+@app.get("/icon.{kind}")
+def icon(kind: Literal["svg", "png"]):
+    return FileResponse(Path(__file__).with_name(f"icon.{kind}"))
 
 
 @app.get("/api/repos")

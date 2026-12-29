@@ -218,3 +218,10 @@ def test_cloud_models_stop_at_the_limit(client, monkeypatch):
     assert settle(run_id) == {"status": "paused"}
     last = server.events(server.RUNS / run_id)[-1]
     assert last["event"] == "stopped" and "110 cloud tokens" in last["detail"]
+
+
+def test_the_page_has_its_icons(client):
+    page = client.get("/").text
+    for kind, start in (("svg", b"<svg"), ("png", b"\x89PNG")):
+        assert f'href="icon.{kind}"' in page and client.get(f"/icon.{kind}").content.startswith(start)
+    assert client.get("/icon.py").status_code == 422

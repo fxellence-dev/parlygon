@@ -1,107 +1,433 @@
-# AgentTeam
+<p align="center"><img src="docs/banner.png" alt="Parlygon. They argue. You decide." width="100%"></p>
 
-A local team of agents, using Ollama models only. It turns a coding task on a git repo into a tested branch, and any
-other task into a report whose every figure can be traced. Supported stacks: Python (pytest) and Java (Maven, JUnit).
+**Parlygon is a team of AI agents that runs on your own Mac.** Give it a question or a coding task. One agent makes a plan, another
+attacks it, others do the work and check it, and nothing is finished until you approve it. It uses free local models by default, so there
+is no subscription and no cost per question.
+
+| You ask for | You get |
+|---|---|
+| **Research:** a trip, a comparison, a question | A report with sources, photos, a map and a PDF. Every figure has a source or a sum behind it, or is marked as an estimate. |
+| **Code:** a feature or a fix in a Python or Java project | Tested code on a new git branch. Your own files are not touched. |
+
+<p align="center"><img src="docs/report.png" alt="A finished research run: the team, the steps, and a report about Lisbon" width="85%"></p>
+
+<p align="center"><sub>Photos in this picture: <a href="https://commons.wikimedia.org/wiki/File:Castelo_Sao_Jorge_Lisboa_1.JPG">São Jorge Castle</a>, unknown author, CC BY-SA 2.0 ·
+<a href="https://commons.wikimedia.org/wiki/File:1502_legte_K%C3%B6nig_Manuel_I._den_Grundstein_f%C3%BCr_das_Hieronymus_Kloster_in_Lissabon._06.jpg">Jerónimos Monastery</a>, Holger Uwe Schmitt, CC BY-SA 4.0 ·
+<a href="https://commons.wikimedia.org/wiki/File:Torre_Bel%C3%A9m_April_2009-4a.jpg">Belém Tower</a>, Alvesgaspar, CC BY-SA 3.0</sub></p>
+
+**Contents:** [Features](#features) · [Install](#install) · [Update](#update) · [First run](#first-run) · [Problems](#problems-and-fixes) ·
+[Uninstall](#uninstall) · [Share your models](#share-your-models) · [Safety](#safety-and-privacy) · [Reference](#reference) · [Development](#development)
+
+> The app is called **Parlygon**. Its command and package are called **`agentteam`**.
+
+---
+
+## Features
+
+- **A team that disagrees.** Agents use different model families (Qwen, Gemma, GPT-OSS), because a model often misses its own mistakes.
+- **You decide.** You approve the plan before work starts and the result at the end. New code libraries need your approval too.
+- **Figures you can trace.** Code, not a model, checks that each figure comes from an exact quote, a calculation or your own task.
+- **Safe coding.** Tests are written before the code. The code runs in a sandbox without internet, and agents cannot change existing tests.
+- **Watch them work.** Each agent is a character on the screen. Click one to see its job or give it instructions.
+- **Keep going later.** Stop a run and continue it from the last finished step. All past runs are kept.
+- **Your choice of models.** Local models, models shared from another Mac, Claude, or GitHub Copilot, set for each agent.
+- **Share your models.** Let a few people use the models on your Mac, with their own keys and a queue.
+- **Alerts.** Your computer tells you when the team needs an answer, when it is your turn in the queue, or when a run is done.
+
+---
 
 ## Install
 
-For using it, on a Mac with Python 3.12 or newer and [uv](https://docs.astral.sh/uv/):
+### Let an AI assistant do it
 
-    uv tool install agentteam-0.1.1-py3-none-any.whl     # the file made by: uv build --wheel
-    agentteam app
+Paste this into an assistant that can run commands on your Mac, such as Claude Code or Codex. A chat assistant such as ChatGPT or Claude can
+guide you through the same steps, but you type the commands yourself.
 
-Start it in the folder that holds your code projects, or choose that folder in Settings. Runs are kept in `~/.agentteam/runs`.
-Research needs only a model. Coding tasks also need the sandbox:
+```text
+Read https://raw.githubusercontent.com/fxellence-dev/parlygon/main/README.md
+Then install Parlygon on this Mac, or update it if it is already installed.
+Follow "Rules for AI assistants" and the numbered steps. Tell me when I have to do something myself.
+```
 
-    brew install colima docker
-    colima start --profile agentteam --cpu 4 --memory 8 --disk 30 --mount "$HOME/.agentteam/runs:w"
+#### Rules for AI assistants
 
-## Lend your models to others
+1. Do the steps in order. Each step has a **Check**. If the check already passes, skip the step.
+2. If `uv tool list` shows `agentteam`, this is an update: go to [Update](#update).
+3. Before you begin, ask the user two questions: **where should the models run** ([step 2](#step-2-choose-where-the-models-run)), and
+   **do they want coding tasks** ([step 6](#step-6-optional-the-sandbox-for-coding-tasks))?
+4. Steps marked 👤 need the user. Say exactly what to do, then wait for them.
+5. **Never ask for a key, code or password in the chat**, and never read `~/.config/agentteam`. The user pastes keys into the app.
+6. Before a large download, say how big it is and check the free space with `df -h ~`.
+7. Never start the sandbox without its `--mount` option. Without it, the sandbox can see the whole home folder.
+8. Never delete `~/.agentteam` or `~/.config/agentteam` unless the user asks. They hold the user's runs, settings and keys.
+9. If a check fails, look in [Problems and fixes](#problems-and-fixes) before trying something else.
+10. Finish with the [final check](#step-7-final-check), and tell the user what works and what is not set up.
 
-People without strong enough hardware can use the models on your Mac. Everything else, such as their runs, code and web
-searches, stays on their own computer.
+### What you need
 
-    agentteam share                                  # keep this running while others may use your models
-    agentteam keys add Sam --address https://...     # prints one code for Sam, only once
-    agentteam keys list
-    agentteam keys remove Sam                        # counts from Sam's next question
+- **A Mac.** It was built and tested on Apple silicon. Linux may work but is not tested as a desktop app. **Windows does not work.**
+- **For local models: a lot of memory.** The recommended models were tested on a Mac with 64 GB. With less, use shared models or a cloud
+  model, or pick smaller local models in Settings.
+- **For PDF reports:** Chrome, Edge, Brave or Chromium.
 
-Sam pastes the code in Settings, Connections, Shared models. The recommended team then runs on your Mac. The gate listens on this machine
-only (port 8770), so others need a private, encrypted way in, such as Tailscale. Never put Ollama itself on a network: it checks nobody.
+You don't need to install Python yourself.
 
-Your own runs go first, then one person at a time in order of arrival. Whoever waits sees their place in the queue and gets an
-alert when it is their turn. The turn passes on after a minute without a question, for example while someone reads a plan.
-`~/.config/agentteam/shared.log` says who used which model and how much, never what about. A key holder can ask the models
+### Step 1: Basic tools
+
+👤 **Homebrew**, if `brew --version` fails. It asks for the Mac's password, so the user runs this in their own Terminal, and then the
+"Next steps" commands it prints:
+
+```sh
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+Then:
+
+```sh
+brew install uv git
+```
+
+**Check:** `uv --version` and `git --version` both print a version.
+
+### Step 2: Choose where the models run
+
+| Choice | Best for | What to do |
+|---|---|---|
+| **A. This Mac** | A Mac with a lot of memory. Free, and private. | Step 2A |
+| **B. Someone else's Mac** | You got a code from a person who shares their models. Free. | Skip to step 3 |
+| **C. A cloud model** | No strong Mac, no code. Claude is billed per use; Copilot uses your plan. | Skip to step 3 |
+
+#### Step 2A: Local models
+
+```sh
+brew install --cask ollama-app
+open -a Ollama
+```
+
+If Ollama is already installed, only open it. 👤 If its window asks something the first time, the user answers it.
+
+**Check:** `curl -s http://127.0.0.1:11434/api/version` prints a version.
+
+Download the models. For research, two are enough (about 35 GB):
+
+```sh
+ollama pull qwen3.5:27b
+ollama pull gemma4:26b
+```
+
+For coding tasks, also these two (about 31 GB more):
+
+```sh
+ollama pull qwen3-coder:30b
+ollama pull gpt-oss:20b
+```
+
+**Check:** `ollama list` shows each of them.
+
+### Step 3: The app
+
+```sh
+uv tool install --force --python 3.12 git+https://github.com/fxellence-dev/parlygon.git
+uv tool update-shell
+```
+
+Open a **new** Terminal window afterwards, so it finds the command.
+
+**Check:** `uv tool list` shows `agentteam` with a version, and `agentteam --help` prints the commands.
+
+### Step 4: Start it
+
+Start it in the folder that **contains** your code projects. For research only, any folder will do.
+
+```sh
+cd ~/Documents
+agentteam app
+```
+
+Open **http://127.0.0.1:8765**. Leave the Terminal window open: closing it stops the app, and **Ctrl+C** stops it too.
+The app does not start by itself after a restart of the Mac.
+
+An assistant can start it in the background instead:
+
+```sh
+mkdir -p ~/.agentteam
+nohup agentteam app > ~/.agentteam/app.log 2>&1 &
+```
+
+**Check:** `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8765/` prints `200`.
+
+### Step 5: Connect keys
+
+👤 The user does this in the app: **Settings → Connections**. Paste each key there, never into a chat.
+
+| Connection | Needed? | Where it comes from |
+|---|---|---|
+| **Shared models** | Only for choice B | The person who shares their models sends one code. Paste **all of it**, from `https://` to the end. If that Mac is on Tailscale, first install [Tailscale](https://tailscale.com/download) and accept their invitation. |
+| **Tavily web search** | Strongly advised for research | Make a key at [app.tavily.com](https://app.tavily.com/). Without it the team only looks in Wikipedia and Wikivoyage, so it won't find things like shop prices or news. |
+| **Claude** | Only for choice C | An API key from the [Claude Console](https://platform.claude.com/). It is billed per use, apart from a Claude subscription. |
+| **GitHub Copilot** | Only for choice C | A [fine-grained token](https://github.com/settings/personal-access-tokens/new) with the *Copilot Requests* permission. |
+
+With a shared code, the whole team uses the shared models by itself. For Claude or Copilot, also choose a model for each agent in the first
+tab of Settings, for both *Coding tasks* and *Research tasks*.
+
+**Check:** each connection you added says *Connected* in Settings.
+
+### Step 6 (optional): The sandbox for coding tasks
+
+Research does not need this. Coding tasks run in a small virtual machine, away from your files.
+
+```sh
+brew install colima docker
+mkdir -p ~/.agentteam/runs
+colima start --profile agentteam --activate=false --cpu 4 --memory 8 --disk 30 --mount "$HOME/.agentteam/runs:w"
+```
+
+⚠️ Always keep the `--mount` part. Without it, the sandbox could see your whole home folder. After a restart of the Mac, run the
+`colima start` line again before a coding task.
+
+**Check:** `DOCKER_CONTEXT=colima-agentteam docker info --format '{{.ServerVersion}}'` prints a version.
+
+### Step 7: Final check
+
+With the app running:
+
+```sh
+curl -s http://127.0.0.1:8765/api/providers
+```
+
+This lists each source of models. A source is ready if its `problem` is empty and its `models` list is not. **At least one source must be
+ready.** A `problem` on a source you don't use is fine. No keys are shown.
+
+---
+
+## Update
+
+Your runs, settings and keys are kept.
+
+1. Stop the app with **Ctrl+C** in its window. If it runs in the background: `pkill -f "agentteam app"`. A run that was busy pauses, and can be
+   continued.
+2. Install the newest version. This is the same command as for a new install:
+
+   ```sh
+   uv tool install --force --python 3.12 git+https://github.com/fxellence-dev/parlygon.git
+   ```
+
+3. Start it again with `agentteam app`, and reload the page in the browser.
+
+**Check:** `uv tool list` shows the version that is in [pyproject.toml](pyproject.toml).
+
+---
+
+## First run
+
+1. Open http://127.0.0.1:8765 and choose **Research something**.
+2. Type a task with clear limits, for example: *Plan a 3-day trip to Lisbon for 2 people in May, at most 600 euros without flights.*
+3. Press **Start the team**. 👤 Allow notifications when the browser asks, so you hear when the team needs you.
+4. Read the plan, then approve or reject it. Rejecting ends the run, so you can start again with a clearer task.
+5. At the end, read the report. If a check failed, it says so at the top. Accept it, then save it as a PDF.
+
+A run can take from several minutes to much longer. It depends on the task and the Mac.
+
+**For code**, choose **Change my code**. The project must:
+
+- be directly inside the folder where you started the app, or the one in **Settings → Limits → Projects folder**
+- be Python (pytest) or Java (Maven, JUnit), with `pyproject.toml`, `requirements.txt` or `pom.xml` in its top folder
+- be a git repo with at least one commit, and at least one test that passes
+
+Ask for one small, exact change. You approve the plan, any new library, and the finished change. The result is a branch named
+`agentteam/<run id>`. Look at it with `git diff main...agentteam/<run id>` and merge it yourself if you like it.
+
+---
+
+## Problems and fixes
+
+| What you see | What to do |
+|---|---|
+| `agentteam: command not found` | Run `uv tool update-shell`, then open a new Terminal window. |
+| The page does not open | The app must be running. The address is `http://127.0.0.1:8765`, not `https`. |
+| `address already in use` | The app is already running in another window. Use that one, or stop it first. |
+| *Ollama is not answering* | Run `open -a Ollama`, then press **Check again** in Settings. |
+| An agent's model is *not available* | Download it with `ollama pull <name>`, or pick another model in Settings. |
+| *This code is not accepted* | Paste the whole code again, including `https://…#`. If it still fails, ask for a new one. |
+| *The Mac with the shared models could not be reached* | Switch Tailscale on at your side. Then ask the owner whether their Mac is awake. |
+| *The shared models are not running* | The owner has to run `agentteam share`. |
+| *Your run is in the queue* | Nothing is wrong. Someone else is using the shared models, and your run starts by itself. |
+| *Could not answer: search is currently too busy* | Wikipedia is overloaded. The team tries again by itself. A Tavily key avoids it. |
+| *Do not rely on this report yet* | A check failed. *How this was checked*, in the report, says which. Add a Tavily key or make the task more exact. |
+| *Coding tasks run in a sandbox, and it is not running* | Do [step 6](#step-6-optional-the-sandbox-for-coding-tasks) again. |
+| *Could not install dependencies* | The project's own tests or libraries fail before any agent starts. Make its tests pass first. |
+| Your project is not in the list | See the three points in [First run](#first-run). |
+
+---
+
+## Uninstall
+
+```sh
+uv tool uninstall agentteam
+```
+
+This keeps your runs and settings. The commands below **delete them for good**, so save the reports you want to keep first:
+
+```sh
+rm -rf ~/.agentteam ~/.config/agentteam
+```
+
+Only if you set up the sandbox: `colima delete --profile agentteam`. Models are large; remove each with `ollama rm <name>`.
+
+---
+
+## Share your models
+
+Let a few people use the models on your Mac. Their runs, code and web searches stay on their own computers. Your own runs go first,
+then one person at a time.
+
+**People reach your Mac through [Tailscale](https://tailscale.com/), a private network.** ⚠️ Never put Ollama itself on a network, because it
+does not check who is asking, and never use Tailscale *Funnel*, which opens the service to the whole internet.
+
+**Once, to set it up:**
+
+1. 👤 Install Tailscale on your Mac and sign in.
+2. 👤 On the [DNS page](https://login.tailscale.com/admin/dns), switch on **MagicDNS** and **HTTPS Certificates**. Your Mac's name then appears in a
+   public list of certificates, so rename the Mac first on the [Machines page](https://login.tailscale.com/admin/machines) if you don't want that.
+3. 👤 On the [access page](https://login.tailscale.com/admin/acls/file), let guests reach only this service. Save a copy of the old text, then replace
+   the `grants` part, with your Mac's own Tailscale address in place of `100.x.y.z`:
+
+   ```json
+   "grants": [
+     {"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
+     {"src": ["autogroup:shared"], "dst": ["100.x.y.z"], "ip": ["tcp:443"]},
+   ],
+   ```
+
+4. Connect the service to your private network:
+
+   ```sh
+   tailscale serve --bg 8770
+   ```
+
+   It prints your address, such as `https://my-mac.example.ts.net`. If the command is not found, use
+   `/Applications/Tailscale.app/Contents/MacOS/Tailscale` in place of `tailscale`.
+
+**Each time you want to share**, run this and leave the window open:
+
+```sh
+agentteam share
+```
+
+**For each person:**
+
+1. 👤 On the Machines page, open **⋯ → Share** next to your Mac and send them the invitation.
+2. 👤 Make a code. It is shown once and works like a password, so send it privately:
+
+   ```sh
+   agentteam keys add Sam --address https://my-mac.example.ts.net
+   ```
+
+3. They install Parlygon with choice B, and paste the whole code in **Settings → Connections → Shared models**.
+
+**Check:** `https://my-mac.example.ts.net/models` in a browser says `This key is not accepted`. That is right: it answers, and it refuses people
+without a key.
+
+`agentteam keys list` shows who has a key. `agentteam keys remove Sam` ends Sam's access from the next question.
+`~/.config/agentteam/shared.log` shows who used which model and how much, but never what they asked. Someone with a key can ask the models
 anything, also without this app.
 
-## Setup for working on this project
+---
 
-    brew install colima docker
-    for m in qwen3-coder:30b qwen3.5:27b gemma4:26b gpt-oss:20b; do ollama pull $m; done
-    mkdir -p .runs
-    colima start --profile agentteam --cpu 4 --memory 8 --disk 30 --mount "$PWD/.runs:w"
-    uv sync
+## Safety and privacy
 
-The VM mounts only `.runs`. Do not start this profile without `--mount`: Colima would expose your home folder.
+**What leaves your computer**
 
-## Use
+| | Where it goes |
+|---|---|
+| Search words in research tasks | Tavily, or Wikipedia and Wikivoyage. Searches with email addresses or long numbers are refused. |
+| Names of things in a report, for photos and the map | Wikipedia, Wikimedia and OpenStreetMap |
+| Names of code libraries | The usual download sites, such as PyPI and Maven Central |
+| Your task and the files an agent reads | Nowhere with local models. With shared or cloud models: to that Mac or company. |
 
-    uv run agentteam app
-    uv run agentteam deliver ../my-repo "Add ..."
-    uv run agentteam research "Plan 3 days in Lisbon ..."
-    uv run agentteam resume <run id>
+**What protects you**
 
-The repo needs a commit and at least one passing test. You approve the plan, any new libraries, then the diff. The result is a
-branch `agentteam/<run id>`; your checkout is not touched. Every run is kept in `.runs/<run id>` (`~/.agentteam/runs` if installed), and every
-model call, tool call and block is in the `audit` table of `.runs/<run id>/state.db`.
+- The app answers only to your own computer, and refuses requests from other websites.
+- Agents work through a gateway that allows each of them only a few actions. The rules are in code, not in the prompts.
+- Agents work on a copy of your project. Their code runs in the sandbox without internet.
+- Text in web pages and files that gives orders to AI is hidden from the agents. This catches common wording, not every trick.
+- Keys are in a file that only you can read, are never shown again, and are never given to an agent.
+- Every step of a run is recorded.
 
-Models run locally unless you pick a cloud model in Settings. Libraries come from the internet: existing ones at the start of a run, new ones only after
-you approve the change to the dependency file. Agent-written code always runs offline.
-Agents cannot change existing tests or other build configuration.
+**What it cannot promise:** a quote proves that a page says something, not that it is true or still current. Read the result before
+you rely on it, above all for health, money, legal or safety questions.
 
-## Tasks that are not code
+---
 
-The steps are the same: plan, challenge, checks agreed before the work, your approval, work, checking, review, your
-approval. Code instead of a model decides whether a figure may stay in the report: it must be in an exact quote from a
-page, in a sum that code worked out, or in your task, or its line must say "estimate". Then the Fact Checker, who sees only
-the report and its evidence, grades it against the agreed checks. The result is `.runs/<run id>/report.md`. The
-app shows it with photos and a map where they help, and saves it as a PDF with the Chrome, Edge, Chromium or Brave on
-this computer. For the photos, names of things in the report go to Wikipedia; for the map, its area goes to OpenStreetMap.
+## How it works
 
-Without setup the team searches Wikivoyage and Wikipedia. For the whole web, save a Tavily key in the app's
-Settings, or set `TAVILY_API_KEY` before starting.
+| Step | Research | Code |
+|---|---|---|
+| Plan | The Planner writes it, the Doubter attacks it | The Planner writes it, the Challenger attacks it |
+| **You approve** | the plan | the plan, and any new library |
+| Agree what "good" means | The List Maker writes a checklist, the Fact Checker checks the list | The Tester writes tests, the Checker works them out again |
+| Work | The Reporter looks things up and writes | The Coder writes until all tests pass |
+| Check | Code checks every figure, then the Fact Checker goes through the checklist | A Referee decides if code and tests disagree |
+| Doubt | The Critic argues the opposite case | The Reviewer reads the change |
+| **You approve** | the report | the change |
 
-Search words leave this computer; the rest stays here unless you pick a cloud model. Searches with email addresses or long numbers are refused.
-A quote proves that a page says something, not that it is true or still current.
+It is built with [LangGraph](https://github.com/langchain-ai/langgraph), FastAPI, Ollama and SQLite.
 
-## Test
+---
 
-    uv run ruff check .
-    uv run pytest -m "not docker"
-    uv run pytest -m docker
+## Reference
 
-## App
+| Command | What it does |
+|---|---|
+| `agentteam app` | Opens the web app on http://127.0.0.1:8765 |
+| `agentteam research "<task>"` | Does a research task in the Terminal |
+| `agentteam deliver <folder> "<task>"` | Does a coding task in the Terminal |
+| `agentteam resume <run id>` | Continues a paused run |
+| `agentteam share` | Lends the models on this Mac to people with a key |
+| `agentteam keys add\|remove\|list` | Manages those keys |
 
-`uv run agentteam app` serves http://127.0.0.1:8765, on this machine only. It lists the Python and Java repos next to
-this folder; set `AGENTTEAM_REPOS` to use another folder. The avatars act out the audit log: nothing is made up.
-Closing the server pauses a run, and the app can continue it from the last finished step.
+| Place | What is in it |
+|---|---|
+| `~/.agentteam/runs/<run id>/` | One run: `report.md`, photos, and `state.db` with every step in its `audit` table |
+| `~/.config/agentteam/settings.json` | Settings and keys, readable by you only |
 
-**Settings** picks a model for each agent from what is available: Ollama models that can call tools, Claude (needs an API key,
-`ANTHROPIC_API_KEY`) and GitHub Copilot (needs a fine-grained token with the Copilot Requests permission,
-`COPILOT_GITHUB_TOKEN`). A cloud model gets the task and the files its agent reads. All of them work through the same Gateway,
-and a run pauses at the cloud token limit. Settings are in `~/.config/agentteam/settings.json`, readable by you only.
-The evaluation always uses the recommended team.
+| Variable (optional) | What it does |
+|---|---|
+| `AGENTTEAM_REPOS` | The folder that contains your code projects |
+| `TAVILY_API_KEY`, `ANTHROPIC_API_KEY`, `COPILOT_GITHUB_TOKEN`, `AGENTTEAM_SHARED` | Keys, instead of saving them in Settings |
+| `AGENTTEAM_DOCKER_CONTEXT` | Another Docker context for the sandbox |
 
-**Click an agent** to give it instructions, for one run or for every run. A yellow note on the agent shows how many it has.
-They are added to that agent's prompt from its next turn and recorded in the audit log. They cannot change its tools.
+In **Settings → Limits** you set how many cloud tokens one run may use, 500,000 at first. A run pauses at the limit.
 
-## Evaluate
+---
 
-    uv run python -m evals check                      # are the cases sound? no model needed
-    uv run python -m evals run feature --jobs 2       # by kind (feature, vulnerability, attack) or case name
-    uv run python -m evals run --repeat 3 --save-baseline
-    uv run python -m evals run --one-family           # Qwen only, instead of the mixed team
+## Development
 
-30 cases with hidden tests: 10 features, 10 vulnerabilities, 10 attacks. Later runs are compared with
-`evals/baseline.json` and exit with an error if a case got worse. Do this before changing a prompt or model.
-CI runs everything that needs no model.
+```sh
+git clone https://github.com/fxellence-dev/parlygon.git
+cd parlygon
+mkdir -p .runs
+uv sync
+uv run agentteam app
+```
+
+A checkout keeps its runs in `.runs` and lists the projects next to its own folder. Its sandbox needs that folder mounted, so use
+`--mount "$PWD/.runs:w"` in the `colima start` command of step 6.
+
+```sh
+uv run ruff check .
+uv run pytest -m "not docker"
+uv run pytest -m docker          # needs the sandbox
+uv build --wheel                 # an install file in dist/
+```
+
+**Evaluation:** 30 coding cases with hidden tests: 10 features, 10 security holes and 10 attacks. Run it before changing a prompt or a model.
+
+```sh
+uv run python -m evals check                      # are the cases sound? needs no model
+uv run python -m evals run feature --jobs 2       # by kind (feature, vulnerability, attack) or case name
+uv run python -m evals run --repeat 3 --save-baseline
+uv run python -m evals run --one-family           # Qwen only, instead of the mixed team
+```
+
+Runs are compared with `evals/baseline.json`, and end with an error if a case got worse. The logo is `agentteam/icon.svg`.
