@@ -51,8 +51,20 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 
 /* stage */
 #stage { position: relative; min-height: 0; --size: clamp(66px, min(9.5vw, 15vh), 128px); }
-#table { position: absolute; left: 14%; right: 14%; top: 20%; bottom: 14%; border-radius: 50%; background: var(--table); transition: opacity .6s; }
-.scene #table { opacity: 0; }
+/* the meeting room, between runs: a screen on the wall, a round table, everyone at it */
+#room, #table, #leg { position: absolute; pointer-events: none; transition: opacity .6s; } .scene :is(#room, #table, #leg) { opacity: 0; }
+#room { left: 0; right: 0; top: 57%; height: 100vh; background: #a5c3ca; border-top: 7px solid #d3e3e5; }
+#leg { left: 43%; right: 43%; top: 78%; bottom: 0; background: #7d5636; clip-path: polygon(28% 0, 72% 0, 76% 78%, 100% 100%, 0 100%, 24% 78%); }
+#table { left: 12%; right: 12%; top: 61%; height: 30%; border-radius: 50%; background: #e7c398; box-shadow: 0 15px 0 #b98555, 0 44px 30px -4px #14242b38; }
+#table svg { position: absolute; left: 50%; top: 53%; width: 46%; transform: translate(-50%, -50%); overflow: visible; }
+.agent.seated { transform: translate(-50%, calc(var(--size) * -.967)); }
+.agent.seated.far > svg { clip-path: polygon(-40% -60%, 140% -60%, 140% calc(82.9% + var(--tilt)), -40% calc(82.9% - var(--tilt))); }
+.agent.seated.far .shadow { opacity: 0; }
+.agent.seated.far b, .agent.seated.you b { width: fit-content; margin: calc(var(--size) * -.13) auto 1px; padding: 1px 10px; border-radius: 5px; background: var(--paper); box-shadow: 0 3px 0 #b98555; position: relative; }
+.agent.seated.far small { color: #5b3d22; }
+#stage:not(.scene) #talk { top: 2.5%; transform: translate(-50%, 0); width: min(56%, 620px); }
+#stage:not(.scene) #bubble { border: 9px solid var(--ink); border-radius: 20px; background: var(--ink); box-shadow: 0 7px 0 #14242b2b; }
+#stage:not(.scene) #head { padding-top: 2px; } #stage:not(.scene) #text { max-height: 17vh; }
 /* a disc of the agent's own colour behind each of the two in the scene; it swells for whoever has the floor */
 .disc { position: absolute; width: min(62vh, 42vw); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%) scale(0); opacity: 0;
   background: color-mix(in oklab, var(--c, var(--table)) 30%, var(--floor)); transition: transform .9s cubic-bezier(.3, 0, .1, 1), opacity .6s, background .6s, left .9s, top .9s; }
@@ -61,7 +73,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 #tail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #tail polygon { fill: var(--paper); } #tail polygon.old { fill: #dae6e8; }
 .agent { position: absolute; width: calc(var(--size) * var(--s, 1)); padding: 0; border-radius: 20px; background: none; transform: translate(-50%, -50%);
-  transition: left .9s cubic-bezier(.5, 0, .2, 1), top .9s cubic-bezier(.5, 0, .2, 1), width .9s cubic-bezier(.5, 0, .2, 1); z-index: 2; }
+  transition: left .9s cubic-bezier(.5, 0, .2, 1), top .9s cubic-bezier(.5, 0, .2, 1), width .9s cubic-bezier(.5, 0, .2, 1), transform .9s cubic-bezier(.5, 0, .2, 1); z-index: 2; }
 .agent:hover { filter: none; }
 .agent svg { display: block; width: 100%; overflow: visible; }
 .agent b { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; text-align: center; }
@@ -71,7 +83,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 .talking svg { transform: rotate(var(--lean, 0deg)); } .arguing svg { transform: rotate(calc(var(--lean, 0deg) * 2.2)); }
 .listening .body { animation: nod 1.9s ease-in-out infinite; }
 .recoil svg { transform: rotate(calc(var(--lean, 0deg) * -1.6)); }
-.back small { display: none; } .back b { font-size: 12px; }
+.back small { display: none; } .agent.asks small { display: block; width: fit-content; margin: 2px auto 0; padding: 2px 9px; border-radius: 99px; background: var(--ink); color: var(--paper); font-weight: 600; white-space: nowrap; } .back b { font-size: 12px; }
 /* the work itself, carried from hand to hand */
 #prop { position: absolute; z-index: 5; width: 62px; height: 78px; margin: -39px 0 0 -31px; padding: 7px; border-radius: 9px; background: var(--paper);
   border-top: 9px solid var(--c); font-size: 12px; font-weight: 700; line-height: 1.1; box-shadow: 0 3px 0 #14242b30; }
@@ -130,7 +142,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 #head h2 { margin: 0; font-size: 16px; font-weight: 700; }
 #clock { margin-left: auto; font-variant-numeric: tabular-nums; }
 #wide { padding: 5px 12px; font-size: 12.5px; background: var(--paper); color: var(--ink); } #clock:empty + #wide { margin-left: auto; }
-#say { padding: 16px 20px 18px; }
+#say { padding: 16px 20px 18px; background: var(--paper); }
 #doing { margin: 0 0 10px; font-size: 19px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
 #trail { list-style: none; margin: 0 0 12px; padding: 0; font-size: 13px; color: var(--soft); }
 #trail li { position: relative; padding: 2px 0 2px 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -138,7 +150,25 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 #trail li.bad::before { content: "✗"; color: var(--red); }
 #trail li:last-child { color: var(--ink); font-weight: 600; }
 #next { margin: 0; padding: 9px 20px; font-size: 13px; background: #e8eff0; color: var(--soft); }
-#text.thought { color: var(--soft); font-style: italic; }
+/* what kind of work is going on, instead of the raw words */
+#busy { position: relative; height: 112px; margin: 0 0 12px; border-radius: 16px; background: color-mix(in oklab, var(--c) 13%, var(--paper)); overflow: hidden; }
+#busy i { position: absolute; left: 9%; top: calc(17px + var(--n) * 17px); width: calc(82% - var(--w)); height: 8px; border-radius: 9px; background: color-mix(in oklab, var(--c) 32%, var(--paper)); transform-origin: 0 50%; }
+#busy b { position: absolute; opacity: 0; }
+#busy.think i { left: calc(50% - 107px + var(--n) * 46px); top: 41px; width: 30px; height: 30px; background: var(--c); border-radius: 50%; transform-origin: 50%; animation: ponder 2.4s ease-in-out infinite; animation-delay: calc(var(--n) * .17s); }
+#busy.read b { opacity: 1; left: 0; top: 0; width: 56px; height: 56px; border: 7px solid var(--c); border-radius: 50%; background: #ffffff8c; animation: scan 5s ease-in-out infinite; }
+#busy.read b::after { content: ""; position: absolute; right: -15px; bottom: -11px; width: 23px; height: 8px; border-radius: 9px; background: var(--c); transform: rotate(45deg); }
+#busy.write i { background: var(--c); animation: line 4.5s linear infinite; animation-delay: calc(var(--n) * .55s); transform: scaleX(0); }
+#busy.check i { left: calc(9% + 28px); width: calc(75% - var(--w)); } #busy.check i::before { content: "✓"; position: absolute; left: -28px; top: -4px; width: 16px; height: 16px; border-radius: 5px; background: var(--green); color: #fff; font: 700 11px/16px var(--font); text-align: center; animation: tick 4.5s infinite; animation-delay: calc(var(--n) * .6s); transform: scale(0); }
+#busy.count i { left: calc(50% - 105px + var(--n) * 44px); top: auto; bottom: 16px; width: 32px; height: 78px; border-radius: 7px; background: var(--c); transform-origin: 50% 100%; animation: bars 1.7s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -.43s); }
+@keyframes ponder { 0%, 100% { transform: none; border-radius: 50%; } 35% { transform: translateY(-19px) rotate(90deg); border-radius: 7px; } 70% { transform: translateY(9px) rotate(180deg); border-radius: 50% 50% 6px 6px; } }
+@keyframes scan { 0%, 100% { transform: translate(40px, 3px); } 30% { transform: translate(min(26vw, 360px), 10px); } 55% { transform: translate(90px, 44px); } 80% { transform: translate(min(24vw, 330px), 48px); } }
+@keyframes line { 0% { transform: scaleX(0); } 14%, 82% { transform: scaleX(1); opacity: 1; } 92%, 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes tick { 0% { transform: scale(0); } 7% { transform: scale(1.35); } 11%, 82% { transform: scale(1); } 90%, 100% { transform: scale(0); } }
+@keyframes bars { from { transform: scaleY(.22); } to { transform: scaleY(1); } }
+#now { margin: 0 0 10px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#text ul.gist { margin: 0; padding: 0; list-style: none; white-space: normal; } #text .gist li { position: relative; padding: 4px 0 4px 20px; } #text .gist li::before { content: ""; position: absolute; left: 2px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+#text .gist .rest { color: var(--soft); } #text .gist .rest::before { display: none; }
+#read { margin-top: 12px; padding: 8px 18px; background: #dfe9ea; } #read.go { background: var(--ink); }
 .md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
 .md p, .md ul, .md ol, .md pre, .md table { margin: 0 0 8px; } .md h3 { margin: 12px 0 4px; font-size: 1.05em; font-weight: 700; }
 .md ul, .md ol { padding-left: 20px; } .md li { display: list-item !important; padding: 1px 0 !important; } .md code { font: .88em var(--code); background: #dae6e8; border-radius: 5px; padding: 1px 5px; }
@@ -196,6 +226,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 #given small { margin-top: auto; font-weight: 500; font-size: 12.5px; color: #57480f; } #given button { position: absolute; right: 7px; top: 7px; width: 28px; height: 28px; padding: 0; line-height: 1; background: #14242b14; } #given button:hover { background: #14242b2e; }
 #given .none { grid-column: 1 / -1; min-height: 0; padding: 26px 0; background: none; transform: none; font-weight: 500; color: var(--soft); }
 #tell { padding: 14px 20px 18px 28px; border-top: 2px solid var(--line); display: grid; gap: 10px; }
+#occupied { margin: 0 28px 26px !important; padding: 16px 18px; border-radius: 16px; background: color-mix(in oklab, var(--c) 16%, var(--paper)); } #occupied b { display: block; } .occupied #given button { display: none; }
 #ideas { display: flex; flex-wrap: wrap; gap: 6px; } #ideas button { padding: 5px 12px; font-size: 13px; font-weight: 500; background: #dfe9ea; }
 #write { display: flex; align-items: flex-end; gap: 8px; padding: 6px; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 2px #14242b40; } #write:focus-within { box-shadow: inset 0 0 0 3px var(--blue); }
 #words { flex: 1; min-width: 0; min-height: 42px; max-height: 120px; padding: 9px 10px; border: 0; outline: 0; resize: none; background: none; field-sizing: content; } #words::placeholder { color: var(--soft); }
@@ -226,7 +257,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 .add { color: #0b6446; background: #15795a1c; } .del { color: #a8230f; background: #e5432d1c; } .meta { color: var(--soft); }
 
 /* bottom bar */
-footer { padding: 0 24px 20px; }
+footer { padding: 0 24px 20px; } main > footer { position: relative; z-index: 6; }
 #form { display: flex; gap: 10px; align-items: center; background: var(--paper); border-radius: 28px; padding: 10px; }
 #form select { border: 0; border-radius: 99px; padding: 10px 14px; background: var(--floor); max-width: 210px; }
 #form textarea { flex: 1; min-width: 0; border: 0; resize: none; background: none; padding: 9px 8px; height: 42px; max-height: 130px; field-sizing: content; }
@@ -262,6 +293,7 @@ aside select { margin: 0 20px 6px; padding: 10px 12px; border: 0; border-radius:
   #steps { order: 3; width: 100%; margin: 0; justify-content: space-between; } #steps li { width: auto; flex: 1; font-size: 11px; } #steps li i { width: 30px; height: 30px; } #steps li::before { top: 13px; }
   #reader header { padding: 10px 12px 10px 18px; } #page { padding: 18px 18px 32px; }
   #stage { --size: clamp(48px, 13vw, 80px); } .agent b { font-size: 11px; } .back b { font-size: 9.5px; } .agent small { display: none; } #prop { scale: .7; }
+  #stage:not(.scene) #talk { width: 94%; } .agent.seated.far b, .agent.seated.you b { padding: 1px 4px; font-size: 9.5px; } .agent.seated b { font-size: 9.5px; } #mine { order: 1; }
   #talk { width: 66%; } .scene #talk, .deciding #talk { width: 92%; top: 46%; z-index: 5; } #text { max-height: 24vh; }
   #agent { height: 94dvh; } #agent[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } #self { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 0 14px; padding: 16px 84px 14px 18px; } #self::before { left: 50px; top: 50%; width: 150px; }
   #portrait { width: 74px; margin: 0; grid-row: 1 / 4; } #self h2 { font-size: 22px; } #hello { font-size: 13px; margin-top: 3px !important; } #self footer { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; margin-top: 5px; } #self footer span { display: none; } #self footer b { font-size: 13px; } #self footer button { margin: 0; padding: 3px 11px; font-size: 13px; }
@@ -273,7 +305,7 @@ aside select { margin: 0 20px 6px; padding: 10px 12px; border: 0; border-radius:
   footer { padding: 0 12px 12px; } #form { flex-wrap: wrap; } #form textarea { flex-basis: 100%; order: -1; } #bar { flex-wrap: wrap; } #status { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before { animation: none !important; transition: none !important; }
+  *, *::before { animation: none !important; transition: none !important; } #busy i { transform: none !important; } #busy.check i::before { transform: none; }
 }
 </style>
 </head>
@@ -281,7 +313,10 @@ aside select { margin: 0 20px 6px; padding: 10px 12px; border: 0; border-radius:
 <main>
   <header><h1><a id="home" href="./"><span id="mark" aria-hidden="true"></span><span><b id="name"></b><small id="motto">They argue. You decide.</small></span></a></h1><ol id="steps" aria-label="Progress of this run" hidden></ol><button id="setup">Settings</button><button id="fold" aria-controls="side"></button></header>
   <section id="stage" aria-label="The team at work">
-    <div id="table"></div><div class="disc" id="disc0"></div><div class="disc" id="disc1"></div>
+    <div id="room"></div><div id="leg"></div>
+    <div id="table" aria-hidden="true"><svg viewBox="0 0 600 150"><g fill="#14242b1f"><path d="M44 62l96-14 34 38-104 16zM430 50l92 10-28 40-100-14z"/></g><g fill="#fbfcfa"><path d="M42 57l96-14 34 38-104 16zM430 45l92 10-28 40-100-14z"/></g>
+      <g stroke="#a3c3ca" stroke-width="4" stroke-linecap="round"><path d="M66 62l62-9M76 71l64-10M86 80l44-6M446 58l56 6M440 67l56 7M434 76l36 5"/></g><path d="M196 96l62-26" stroke="#f3b61f" stroke-width="7" stroke-linecap="round"/><path d="M258 70l9-4" stroke="#14242b" stroke-width="6" stroke-linecap="round"/>
+      <g><ellipse cx="344" cy="74" rx="27" ry="8" fill="#14242b1f"/><path d="M322 40h40v24q0 10-20 10t-20-10z" fill="#e5432d"/><path d="M362 46q16 0 14 10t-16 8" fill="none" stroke="#e5432d" stroke-width="5"/><ellipse cx="342" cy="40" rx="20" ry="7" fill="#fbfcfa"/><ellipse cx="342" cy="41" rx="15" ry="4.500" fill="#6b4226"/></g></svg></div><div class="disc" id="disc0"></div><div class="disc" id="disc1"></div>
     <svg id="tail" aria-hidden="true"><polygon class="old" points=""/><polygon points=""/></svg>
     <div id="prop" aria-hidden="true" hidden><span id="kind"></span><span id="stamp" hidden></span></div>
     <div id="burst" aria-hidden="true"></div>
@@ -291,8 +326,11 @@ aside select { margin: 0 20px 6px; padding: 10px 12px; border: 0; border-radius:
         <div id="head"><h2 id="who"></h2><span id="model"></span><span id="clock"></span><button id="wide" hidden>Open full view</button></div>
         <div id="say">
         <p id="doing" hidden></p>
+        <div id="busy" aria-hidden="true" hidden><i style="--n:0;--w:8%"></i><i style="--n:1;--w:22%"></i><i style="--n:2;--w:0%"></i><i style="--n:3;--w:14%"></i><i style="--n:4;--w:34%"></i><b></b></div>
+        <p id="now" hidden></p>
         <ul id="trail" aria-label="Steps so far" hidden></ul>
         <div id="text" tabindex="0"></div>
+        <button id="read" hidden></button>
         <div id="choice" hidden><button class="go" id="yes">Approve</button><button id="no">Reject and stop</button></div>
         </div>
         <p id="next" hidden></p>
@@ -309,6 +347,7 @@ aside select { margin: 0 20px 6px; padding: 10px 12px; border: 0; border-radius:
     </form>
     <div id="bar" hidden>
       <p id="status" role="status"></p>
+      <button id="mine">Your task</button>
       <button id="stop" hidden>Stop</button>
       <button id="resume" hidden>Continue run</button>
       <button id="skip" hidden>Skip to live</button>
@@ -334,6 +373,7 @@ aside select { margin: 0 20px 6px; padding: 10px 12px; border: 0; border-radius:
   <div id="mind">
     <header><h3 id="asks"></h3><button class="plain" id="wipe">Clear all</button><button class="quiet" data-close>Close</button></header>
     <ul id="given" aria-label="Your instructions"></ul>
+    <p id="occupied" role="status" hidden><b></b><span>You can add instructions as soon as this turn is over.</span></p>
     <form id="tell">
       <p class="wrong" role="alert" hidden></p>
       <div id="ideas" aria-label="Ideas"></div>
@@ -362,23 +402,23 @@ function burst(color) {
   const at = [...Array(20)].map((_, i) => { const a = i * Math.PI / 10 - Math.PI / 2, r = i % 2 ? 42 : 54; return `${(60 + r * Math.cos(a)).toFixed(1)},${(74 + r * Math.sin(a)).toFixed(1)}`; });
   return `<polygon points="${at.join(" ")}" stroke="${color}" stroke-width="10" stroke-linejoin="round"/>`;
 }
-/* The cast. x and y are seats in percent of the stage. */
+/* The cast, in the order they sit around the table. */
 const CAST = {
-  planner:    { name: "Planner", x: 10, y: 38, color: "var(--blue)", face: "#fff", shape: '<path d="M18 128V60a42 42 0 0 1 84 0v68z"/>',
+  planner:    { name: "Planner", color: "var(--blue)", face: "#fff", shape: '<path d="M18 128V60a42 42 0 0 1 84 0v68z"/>',
     hello: "I read your code and write the plan. The Challenger rarely lets me off easily." },
-  challenger: { name: "Challenger", x: 29, y: 14, color: "var(--red)", face: "#fff", shape: burst("var(--red)"),
+  challenger: { name: "Challenger", color: "var(--red)", face: "#fff", shape: burst("var(--red)"),
     hello: "I argue with the plan before anyone builds it. I work every formula through with real numbers." },
-  librarian:  { name: "Librarian", x: 50, y: 11, color: "var(--yellow)", face: "#14242b", shape: '<rect x="22" y="22" width="76" height="36" rx="9"/><rect x="12" y="54" width="96" height="38" rx="9"/><rect x="20" y="88" width="80" height="40" rx="9"/>',
+  librarian:  { name: "Librarian", color: "var(--yellow)", face: "#14242b", shape: '<rect x="22" y="22" width="76" height="36" rx="9"/><rect x="12" y="54" width="96" height="38" rx="9"/><rect x="20" y="88" width="80" height="40" rx="9"/>',
     hello: "I add new libraries, and only when the plan needs one. You approve them before anything downloads." },
-  tester:     { name: "Tester", x: 71, y: 14, color: "var(--green)", face: "#fff", shape: '<circle cx="60" cy="74" r="54"/>',
+  tester:     { name: "Tester", color: "var(--green)", face: "#fff", shape: '<circle cx="60" cy="74" r="54"/>',
     hello: "I write the tests first, so the code has something to prove." },
-  checker:    { name: "Checker", x: 90, y: 38, color: "var(--pink)", face: "#14242b", shape: '<path d="M36 22h48q7 0 11 6l19 40q3 7 0 14l-19 40q-4 6-11 6H36q-7 0-11-6L6 82q-3-7 0-14l19-40q4-6 11-6z"/>',
+  checker:    { name: "Checker", color: "var(--pink)", face: "#14242b", shape: '<path d="M36 22h48q7 0 11 6l19 40q3 7 0 14l-19 40q-4 6-11 6H36q-7 0-11-6L6 82q-3-7 0-14l19-40q4-6 11-6z"/>',
     hello: "I recompute every number in the Tester's tests. If one is wrong, it goes back." },
-  coder:      { name: "Coder", x: 89, y: 76, color: "var(--night)", face: "#fff", shape: '<rect x="10" y="24" width="100" height="104" rx="26"/>',
+  coder:      { name: "Coder", color: "var(--night)", face: "#fff", shape: '<rect x="10" y="24" width="100" height="104" rx="26"/>',
     hello: "I write the code until every test passes. I can't touch the tests." },
-  reviewer:   { name: "Reviewer", x: 11, y: 76, color: "var(--teal)", face: "#fff", shape: '<ellipse cx="60" cy="72" rx="44" ry="57"/>',
+  reviewer:   { name: "Reviewer", color: "var(--teal)", face: "#fff", shape: '<ellipse cx="60" cy="72" rx="44" ry="57"/>',
     hello: "I read the finished change and tell you what worries me." },
-  human:      { name: "You", x: 50, y: 88, color: "var(--paper)", face: "#14242b", shape: '<path d="M10 128V84a50 50 0 0 1 100 0v44z"/>',
+  human:      { name: "You", color: "var(--paper)", face: "#14242b", shape: '<path d="M10 128V84a50 50 0 0 1 100 0v44z"/>',
     hello: "This is you. Nothing gets built or saved to your repo until you approve it." },
 };
 const STEPS = [["planner challenger", "Plan"], ["librarian", "Libraries"], ["tester checker", "Tests"], ["coder", "Code"], ["reviewer", "Review"], ["", "Branch"]];
@@ -402,9 +442,8 @@ for (const [id, a] of Object.entries(CAST)) {
   el.style.setProperty("--delay", `-${(Math.random() * 5).toFixed(2)}s`);
   el.innerHTML = drawing(id);
   el.append(make("b", "", a.name), a.label = make("small"));
-  el.onclick = () => { if (id !== "human") return meet(id); if (!run) { speak(id, a.hello); mood(id, "talking"); lookAt(id); } };
+  el.onclick = () => { if (id !== "human") return meet(id); if (run) return showTask(); speak(id, a.hello); mood(id, "talking"); lookAt(id); };
   $("stage").append(el);
-  seat(id);
 }
 /* Small faces for the progress track and the conversation. From the constants above only. */
 function mini(id) {
@@ -441,7 +480,7 @@ function setKind(k) {
   }
   const seats = k === "research" ? { challenger: "critic", checker: "grading", tester: "examiner", coder: "researcher" } : {};
   for (const id in CAST) if (models[id]) CAST[id].label.textContent = CAST[id].model = nice(models[seats[id] || id]);
-  CAST.librarian.el.hidden = k === "research";
+  CAST.librarian.el.hidden = k === "research"; if (!pair) sitDown();
   [...$("steps").children].forEach((li, i) => { li.lastChild.textContent = stepName(i); li.hidden = !li.lastChild.textContent; });
 }
 
@@ -461,7 +500,19 @@ function place(id, x, y, size = 1) {
   el.style.left = x + "%"; el.style.top = y + "%";
   if (moved) { el.classList.add("walking"); clearTimeout(a.walk); a.walk = setTimeout(() => el.classList.remove("walking"), 900); }
 }
-function seat(id) { place(id, CAST[id].x, CAST[id].y); }
+/* Around the far side of the table; the two at the ends sit beside it and you sit in front. */
+function sitDown() {
+  const row = Object.keys(CAST).filter(id => id !== "human" && !CAST[id].el.hidden), box = $("stage").getBoundingClientRect();
+  row.forEach((id, i) => {
+    const x = 7 + i * 86 / (row.length - 1), off = (x - 50) / 38, end = i === 0 || i === row.length - 1, el = CAST[id].el;
+    const up = end ? 0 : Math.sqrt(1 - off * off);
+    el.classList.add("seated"); el.classList.toggle("far", !end);
+    if (!end) el.style.setProperty("--tilt", `calc(var(--size) * ${(off / up * 15 * box.height / (38 * box.width) * .9).toFixed(3)})`);
+    place(id, x, end ? 79 : 76 - 15 * up);
+  });
+  CAST.human.el.classList.add("seated", "you"); place("human", 50, 92);
+}
+addEventListener("resize", () => { if (!pair) sitDown(); });
 
 /* A scene: two agents step forward and face each other, a third may stand between them, everyone else watches. */
 const SCENE = { planner: ["planner", "challenger"], challenger: ["planner", "challenger"], librarian: ["planner", "librarian"], tester: ["tester", "checker"],
@@ -470,7 +521,7 @@ const narrow = matchMedia("(max-width: 900px)");
 let pair = null;
 const spot = side => narrow.matches ? [side ? 80 : 20, 87] : [side ? 87 : 13, 57];
 function setScene(left, right, middle) {
-  pair = [left, right, middle];
+  pair = [left, right, middle]; for (const id in CAST) CAST[id].el.classList.remove("seated", "far", "you");
   $("stage").classList.add("scene");
   pair.slice(0, 2).forEach((id, side) => {
     const [x, y] = spot(side);
@@ -490,7 +541,8 @@ function setScene(left, right, middle) {
 }
 function leaveScene() {
   pair = null; $("stage").classList.remove("scene"); $("prop").hidden = true; holder = null;
-  for (const id in CAST) { CAST[id].el.classList.remove("back", "active"); seat(id); }
+  for (const id in CAST) { CAST[id].el.classList.remove("back", "active"); }
+  sitDown();
 }
 narrow.addEventListener("change", () => { if (pair) setScene(...pair); if (holder) hold(holder); });
 const other = id => pair && (pair[0] === id ? pair[1] : pair[0]);
@@ -598,25 +650,52 @@ function markdown(box, source) {
 }
 function say(text) { $("text").className = "md"; markdown($("text"), text); }
 
+/* ---------- only the key points on screen; everything is in the conversation and one click away ---------- */
+const clip = (s, n) => s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + "…" : s;
+function gist(text) {
+  const lines = text.replace(/^\s*(```|~~~)[\s\S]*?(\1|$)/gm, "").split("\n").filter(l => l.trim() && !/^\s*(\||[-*_]{3,}\s*$|\W*VERDICT)/i.test(l));
+  const listed = lines.filter(l => /^\s?([-*+•]|\d+[.)])\s/.test(l)), prose = lines.filter(l => !/^\s*#/.test(l));
+  const all = (listed.length > 1 ? listed : prose.length ? prose : lines).map(l => {
+    const bare = l.replace(/^\s*([-*+•]|\d+[.)]|#+)\s+/, "").replace(/\*\*|__|`/g, "").replace(/\s*\[[SC]\d+(, ?[SC]\d+)*\]/g, "").trim();
+    return clip(bare.match(/^.{12,}?[.!?](?=\s|$)/)?.[0] || bare, 130);
+  }).filter(Boolean);
+  return { points: all.slice(0, 3), more: all.length - 3 };
+}
+function showGist(text, label, title) {
+  const { points, more } = gist(text), list = make("ul", "gist");
+  list.append(...points.map(p => make("li", "", p))); if (more > 0) list.append(make("li", "rest", `and ${more} more`));
+  clearInterval(reveal); $("text").className = ""; $("text").replaceChildren(list);
+  $("read").hidden = false; $("read").className = label ? "go" : ""; $("read").textContent = label || "Read it all";
+  $("read").onclick = () => { full = text; readSources(text); openReader(title || $("who").textContent); };
+}
+function busy(kind, now) {
+  $("busy").hidden = !kind; if (kind && $("busy").className !== kind) $("busy").className = kind;
+  $("now").hidden = !now; if (now && $("now").textContent !== now) $("now").textContent = now;
+}
+function showTask() {
+  const task = past.find(e => e.event === "task"); if (!task) return;
+  full = task.detail; sources = {}; openReader("Your task");
+}
+$("mine").onclick = showTask;
+
 /* ---------- speech bubbles, their tails point at the speakers ---------- */
 let speaker = null, reveal = 0;
 let earlier = null;  // who said the small bubble above
-function speak(id, text, { code = false, title, working = false } = {}) {
+function speak(id, text, { title, working = false } = {}) {
   if (!working) card();
   if (pair?.includes(speaker) && speaker !== id && $("text").textContent) {
-    const said = $("text").innerText.replace(/\s+/g, " ").slice(0, 220);
+    const said = ([...$("text").querySelectorAll(".gist li")].map(li => li.textContent).join(" · ") || $("text").innerText).replace(/\s+/g, " ").slice(0, 220);
     $("before").firstChild.textContent = CAST[speaker].name; $("before").lastChild.textContent = said;
     $("before").hidden = !said; earlier = speaker;
     $("before").classList.toggle("right", pair?.[1] === earlier);
   }
-  speaker = id; hasFloor(id); $("wide").hidden = true;
+  speaker = id; hasFloor(id); $("wide").hidden = $("read").hidden = true; busy();
   const a = id !== "human" && CAST[id];
   $("bubble").style.setProperty("--c", a ? a.color : "var(--ink)"); $("bubble").style.setProperty("--on", a ? a.face : "#fff");
   $("who").textContent = title || CAST[id]?.name || "Team";
   $("model").textContent = working ? CAST[id]?.model || "" : "";
   clearInterval(reveal);
-  if (code) { $("text").className = "code"; $("text").textContent = text; }
-  else if (calm || text.length > 1200) say(text);
+  if (calm || text.length > 1200) say(text);
   else {  // words arrive at talking speed
     let n = 0; const step = Math.max(2, Math.ceil(text.length / 70));
     say("");
@@ -626,7 +705,7 @@ function speak(id, text, { code = false, title, working = false } = {}) {
 }
 function point(poly, id, box) {
   const a = CAST[id];
-  if (!a || box.hidden || !pair && !run && id !== speaker) return poly.setAttribute("points", "");
+  if (!a || box.hidden || !pair) return poly.setAttribute("points", "");
   const s = $("stage").getBoundingClientRect(), r = a.el.getBoundingClientRect(), t = box.getBoundingClientRect();
   const px = r.left + r.width / 2 - s.left, py = r.top + r.height * .42 - s.top;
   // start from the part of the bubble that is nearest to the speaker, so two tails never cross
@@ -647,7 +726,7 @@ function describe(e) {
   const d = e.detail, tool = d.split(" ")[0];
   if (e.event === "tool") return { list_files: "Looking around the repo", read_file: `Reading ${file(d)}`, search: `Searching for “${toolArgs(d).text || "something"}”`,
     search_web: `Searching the web for “${toolArgs(d).query || "something"}”`, read_page: `Reading page ${toolArgs(d).page || ""}`,
-    find_in_page: `Looking for “${toolArgs(d).text || "something"}” on page ${toolArgs(d).page || ""}`, cite: `Quoting page ${toolArgs(d).page || ""}: “${toolArgs(d).quote || ""}”`, calculate: `Calculating ${toolArgs(d).expression || ""}`,
+    find_in_page: `Looking for “${toolArgs(d).text || "something"}” on page ${toolArgs(d).page || ""}`, cite: `Found: “${toolArgs(d).quote || ""}”`, calculate: `Worked out ${toolArgs(d).expression || ""}`,
     write_file: `Writing ${file(d)}`, edit_file: `Editing ${file(d)}`, run_tests: "Running the tests" }[tool] || tool;
   if (e.event === "blocked" && d.startsWith("hid ")) return "Hid text that tries to give orders to AI";
   if (e.event === "blocked") return `Not allowed: ${d.split(" | ")[0]}`;
@@ -704,8 +783,21 @@ const RESEARCH_TURN = {
   coder: n => [n > 1 ? "Correcting what the checks found" : "Looking things up and writing the report", "Next: code traces every figure, then the Checker grades it"],
   reviewer: () => ["Arguing the opposite case", "Next: you accept or reject the report"],
 };
+/* What a finished turn came to, in one line. */
+function outcome(id, said) {
+  const verdict = /VERDICT: (TEST |CODE )?(WRONG|OK)\W*$/i.exec(said), none = /^no (objections|problems)/i.test(said);
+  if (job === "referee") return verdict && /TEST/i.test(verdict[0]) ? "The test is wrong, not the code" : "The code is wrong, not the test";
+  if (job === "fix_tests") return "The test is corrected";
+  if (verdict) return /OK/i.test(verdict[2]) ? "I checked it, and it holds" : "This isn't right yet, so it goes back";
+  if (part === "researcher") return "The research is done";
+  return { planner: turns.planner > 1 ? "Here is the improved plan" : "Here is my plan", challenger: none ? "No objections, the plan holds" : "I'm not convinced yet", librarian: "The library is added",
+    tester: kind === "research" ? "Here is what the answer must pass" : "The tests are written", checker: "Here is what I found", coder: kind === "research" ? "The report is written" : "The code is written",
+    reviewer: none ? "I found no problems" : "Here is what worries me" }[id];
+}
+const JUDGES = ["checker", "challenger", "reviewer"];
+const toolWork = tool => /^(write_file|edit_file)$/.test(tool) ? "write" : tool === "calculate" ? "count" : tool === "run_tests" ? "check" : "read";
 const turnText = (id, n) => (kind === "research" && !job && RESEARCH_TURN[id] || TURN[job || id])(n);
-let turns = {}, job = "", live = null, liveMood = "", tokens = 0;
+let turns = {}, job = "", part = "", rested = false, live = null, liveMood = "";
 function card(doing = "", next = "") {
   $("doing").textContent = doing; $("doing").hidden = !doing;
   $("next").textContent = next; $("next").hidden = !next;
@@ -713,17 +805,17 @@ function card(doing = "", next = "") {
 }
 function startTurn(e) {
   const id = e.actor;
-  let files = [], n = 1; try { let model; ({ files, model, job = "" } = JSON.parse(e.detail)); if (model) CAST[id].label.textContent = CAST[id].model = nice(model); } catch { job = ""; /* runs from before this was recorded */ }
-  if (kind === "research") job = "";  // its jobs are the normal turns of these seats
+  let files = [], n = 1; rested = false; try { let model; ({ files, model, job = "" } = JSON.parse(e.detail)); if (model) CAST[id].label.textContent = CAST[id].model = nice(model); } catch { job = ""; /* runs from before this was recorded */ }
+  part = job; if (kind === "research") job = "";  // its jobs are the normal turns of these seats
   if (!job) n = turns[id] = (turns[id] || 0) + 1;
   activate(id, job); give(id);
   const made = kind === "research" && { tester: "Checks", coder: "Report" }[id];
   if (made) work(made, id); else if (id === "planner") work("Plan", id); else if (id === "reviewer") work(kind === "research" ? "Report" : "Change", "coder"); else if (["tester", "coder", "librarian"].includes(id)) stamp();
   const [doing, next] = turnText(id, n);
-  tokens = 0; liveMood = "";
+  liveMood = "";
   $("trail").replaceChildren(); $("trail").hidden = true;
-  speak(id, files.length ? `I have the whole project in front of me:\n${files.join("\n")}` : "", { working: true });
-  card(doing, next);
+  speak(id, "", { working: true });
+  card(doing, next); busy("think", "Taking it in"); $("status").textContent = `${CAST[id].name} is starting`;
   if (files.length) trail(`Got all ${files.length} project files`);
 }
 function trail(text, bad) {
@@ -737,21 +829,22 @@ function renderLive() {
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   if (live.phase === "testing") {
     $("clock").textContent = clock; $("doing").hidden = false;
-    $("doing").textContent = "Running the whole test suite in the sandbox"; $("status").textContent = `Tests are running, ${clock}`;
+    $("doing").textContent = "Running the whole test suite in the sandbox"; $("text").replaceChildren(); $("read").hidden = true; busy("check"); $("status").textContent = `Tests are running, ${clock}`;
     return;
   }
-  if (id !== active) return;
-  $("clock").textContent = clock + (tokens ? ` · ${tokens.toLocaleString()} tokens so far` : "");
+  if (id !== active || rested) return;
+  $("clock").textContent = clock;
   const name = CAST[id].name, base = turnText(id, turns[id] || 1)[0];
   $("doing").hidden = false;
   $("doing").textContent = live.phase === "waiting" && seconds > 20 ? "Waiting for the model. It may be loading, or busy with another run" : base;
   $("status").textContent = { waiting: `${name} is taking it in`, thinking: `${name} is thinking it through`, speaking: `${name} is talking`, working: `${name} is preparing the next step` }[live.phase];
   const wanted = live.phase === "speaking" ? "talking" : "thinking";
   if (wanted !== liveMood) mood(id, liveMood = wanted);
-  if (live.text) {
-    clearInterval(reveal);
-    say(live.text); $("text").classList.toggle("thought", live.phase === "thinking"); $("text").scrollTop = $("text").scrollHeight;
-  }
+  if (live.phase === "speaking") {  // the part it is at, not the words: those were unreadable at this speed
+    const at = live.text.match(/^\s*(#{1,6} .+|\*\*[^*\n]{3,60}\*\*:?)\s*$/gm)?.at(-1).replace(/[#*]/g, "").trim();
+    busy(JUDGES.includes(id) ? "check" : "write", at ? `Now at: ${at}` : JUDGES.includes(id) ? "Going through it point by point" : "Writing it down");
+  } else if (live.phase === "thinking") busy("think", "Thinking it through");
+  else if (live.phase === "waiting" && !$("trail").children.length) busy("think", "Taking it in");
 }
 setInterval(renderLive, 500);
 
@@ -763,7 +856,11 @@ function act(e) {
     if (!expected && active !== "human") stamp(ok);
     if (expected) { mood("tester", "happy"); speak("tester", "The new tests fail, as they should: the feature doesn't exist yet."); return 2400; }
     everyone(ok ? "happy" : "sad");
-    speak(CAST[active] ? active : "human", ok ? text : `${text}.\n${e.detail.split("\n").slice(1).join("\n").trim().slice(-400)}`, { title: kind === "research" ? "Source check" : "Test run" });
+    speak(CAST[active] ? active : "human", "", { title: kind === "research" ? "Source check" : "Test run" }); rested = true;
+    $("doing").textContent = text; $("doing").hidden = false;
+    const why = e.detail.slice(e.detail.indexOf("\n") + 1).trim();
+    if (!ok) showGist(kind === "research" ? why : why.split("\n").find(l => /^E\s|error|expected/i.test(l))?.replace(/^E\s+/, "") || why.slice(-200), "", "What went wrong");
+    if (!ok && kind === "code") $("read").onclick = () => { full = "```\n" + why + "\n```"; openReader("What went wrong"); };
     return ok ? 1300 : 2600;
   }
   if (e.event === "kind") return 0;
@@ -776,12 +873,6 @@ function act(e) {
   if (!CAST[id]) return 0;
   if (e.event !== "start" && !(id === "human" && pair)) activate(id, id === "human" ? "" : job);
   if (e.event === "start") { startTurn(e); mood(id, "thinking"); return 1200; }
-  if (e.event === "stats") { try { tokens += JSON.parse(e.detail).tokens; } catch { /* cut off */ } return 0; }
-  if (e.event === "result") {  // the real content the agent is looking at
-    if (/^wrote /.test(e.detail)) return 0;
-    clearInterval(reveal); $("text").className = "code"; $("text").textContent = e.detail; $("text").scrollTop = 0;
-    return 1600;
-  }
   if (silent(e)) return 0;
   if (e.event === "model") {
     const said = e.detail.trim(), final = /VERDICT: (TEST |CODE )?(WRONG|OK)\W*$/i.exec(said);
@@ -791,24 +882,27 @@ function act(e) {
       const loser = /TEST/i.test(final[0]) ? "tester" : "coder";
       mood(loser, "recoil", "frown"); mood(loser === "tester" ? "coder" : "tester", "happy"); stamp(false);
     } else if (id === "challenger" || final) { mood(other(id), objects ? "recoil" : "happy", objects ? "frown" : "smile"); stamp(!objects); }
-    if (live?.actor === id && live.phase === "speaking" && live.text.trim().endsWith(text.trim().slice(-80)) && speaker === id) { clearInterval(reveal); say(text); }
-    else speak(id, text, { working: true });
-    if (live?.actor === id && live.phase === "speaking") return 900;  // people already watched it being written
-    return Math.min(7000, 1600 + text.length * 14);
+    speak(id, "", { working: true }); rested = true;
+    $("doing").textContent = outcome(id, said); $("doing").hidden = false; $("trail").hidden = true; $("clock").textContent = ""; $("status").textContent = `${CAST[id].name} is done`;
+    if (/^no (objections|problems)/i.test(said) || !gist(said).points.length) return 2200;
+    showGist(said);
+    return 3200 + gist(said).points.join("").length * 9;
   }
   if (id === "human") {
     if (e.event === "task") { work("Task", id); give(id); } else stamp(e.detail === "approved");
-    mood(id, "talking"); speak(id, text); return 2000;
+    mood(id, "talking"); speak(id, clip(text, 220)); return 2000;
   }
-  liveMood = "";
-  trail(text, !["tool", "told"].includes(e.event) && !text.startsWith("Hid "));
+  liveMood = ""; rested = false;
+  const tool = e.event === "tool" ? e.detail.split(" ")[0] : "";
+  $("read").hidden = true; $("text").replaceChildren(); $("doing").textContent = turnText(id, turns[id] || 1)[0];
+  if (tool) busy(toolWork(tool), text);
+  if (!tool || /^(cite|calculate|write_file|edit_file)$/.test(tool)) trail(text, !["tool", "told"].includes(e.event) && !text.startsWith("Hid "));  // milestones only
   if (e.event === "told") return 900;
-  if (e.event === "blocked") { mood(id, "blocked"); speak(id, text, { working: true }); return 2000; }
+  if (e.event === "blocked") { mood(id, "blocked"); return 1600; }
   mood(id, "working");
   const args = toolArgs(e.detail), code = args.content || args.new;
   if (code) { work({ librarian: "Library", tester: "Tests", coder: "Code" }[id] || "Work", id); give(id); }
-  speak(id, code || text, { code: !!code, working: true });
-  return code ? 3200 : 900;
+  return code ? 1600 : 900;
 }
 
 /* ---------- conversation list: one block per turn, under the stage it belongs to ---------- */
@@ -928,16 +1022,23 @@ function settle(s) {
     speak("human", "", { title: s.question });
     showContent(s.content);
   } else if (s.status === "paused") {
-    everyone(""); $("status").textContent = "This run stopped partway. It can continue from its last finished step.";
+    everyone(""); busy(); $("status").textContent = "This run stopped partway. It can continue from its last finished step.";
   } else {
     const done = s.result.startsWith("done");
     leaveScene(); focus = null; gaze(); earlier = null; $("before").hidden = true;
     everyone(done ? "happy" : "sad"); if (done) { markSteps(6); if (s !== lastEnd) celebrate(); } lastEnd = s;
     $("status").textContent = done ? "Done" : "Stopped";
     speaker = null;
-    if (done && s.report) { speak(null, "", { title: "Your report" }); showContent(s.report); $("save").hidden = false; $("save").href = `/api/runs/${run}/report`; }
+    if (done && s.report) { speak(null, "", { title: "Your report is ready" }); showReport(s.report, s.result); $("save").hidden = false; $("save").href = `/api/runs/${run}/report`; }
     else speak(null, done ? s.result.replace("done: branch", "Done. The change is on branch") : s.result[0].toUpperCase() + s.result.slice(1));
   }
+}
+function showReport(report, result) {
+  const body = report.split(/^## How this was checked/m)[0], title = body.match(/^#{1,3} (.+)$/m)?.[1];
+  $("doing").textContent = title ? title.replace(/\*\*|`/g, "") : "Here is what we found"; $("doing").hidden = false;
+  $("now").textContent = /not all checks/.test(result) ? "Not all checks passed. Read what is still wrong before you rely on it." : "All checks passed."; $("now").hidden = false;
+  showGist(body.replace(/^>.*$/gm, ""), "Read the report", "Your report");
+  $("read").onclick = () => { full = report; readSources(report); openReader("Your report"); };
 }
 function diffLines(text) {
   return text.split("\n").map(line => make("div", /^(diff|index|@@|\+\+\+|---|new file)/.test(line) ? "meta" : line[0] === "+" ? "add" : line[0] === "-" ? "del" : "", line || " "));
@@ -970,7 +1071,8 @@ function open(id) {
   run = id; history.replaceState(null, "", "#" + id);
   $("form").hidden = true; $("bar").hidden = false; $("status").textContent = "Opening";
   clearLog(); $("runs").value = id; $("steps").hidden = false; loadNotes();
-  focus = null; speaker = null; $("who").textContent = "Team"; $("text").textContent = "Taking our seats";
+  CAST.human.label.textContent = "See your task"; CAST.human.el.classList.add("asks");
+  focus = null; speaker = null; $("doing").hidden = true; $("who").textContent = "Team"; $("text").textContent = "Getting started";
   source = new EventSource(`/api/runs/${id}/events`);
   source.addEventListener("history", m => {  // also sent again after a reconnect
     past = JSON.parse(m.data); clearQueue(); clearLog(); past.forEach(record);
@@ -990,9 +1092,10 @@ function home() {
   run = null; state = null; past = []; active = null; speaker = null; focus = null;
   history.replaceState(null, "", location.pathname);
   $("stage").classList.remove("deciding"); $("choice").hidden = $("before").hidden = $("bar").hidden = $("resume").hidden = $("stop").hidden = true; $("form").hidden = false;
-  Object.keys(CAST).forEach(id => { mood(id, "", "smile"); CAST[id].el.classList.remove("active"); seat(id); });
+  Object.keys(CAST).forEach(id => { mood(id, "", "smile"); CAST[id].el.classList.remove("active"); });
   markSteps(-1); $("runs").value = "";
-  $("text").className = ""; $("who").textContent = "The team is ready"; $("text").textContent = "Give us a task below, or click one of us to give instructions.";
+  busy(); $("read").hidden = true; CAST.human.el.classList.remove("asks"); CAST.human.label.textContent = "";
+  $("text").className = ""; $("who").textContent = "The team is ready"; $("doing").textContent = "What shall we work on?"; $("doing").hidden = false; $("text").textContent = "Give us a task below, or click one of us to give instructions.";
   $("steps").hidden = true; $("reader").close(); loadNotes();
   clearLog(make("li", "none", "The conversation shows up here once the team starts."));
 }
@@ -1015,7 +1118,7 @@ $("new").onclick = home;
 $("home").onclick = e => { e.preventDefault(); home(); };
 $("replay").onclick = () => {
   clearQueue(); turns = {}; job = ""; earlier = null; live = null; card(); leaveScene(); active = null; lastEnd = null; speaker = null; $("text").replaceChildren(); $("before").hidden = true; $("stage").classList.remove("deciding"); $("choice").hidden = true;
-  Object.keys(CAST).forEach(id => { mood(id); CAST[id].el.classList.remove("active"); seat(id); }); markSteps(-1);
+  Object.keys(CAST).forEach(id => { mood(id); CAST[id].el.classList.remove("active"); }); markSteps(-1);
   $("status").textContent = "Replaying"; enqueue([...past, ...(state ? [{ state }] : [])]);
 };
 $("runs").onchange = e => e.target.value ? open(e.target.value) : home();
@@ -1058,17 +1161,22 @@ const IDEAS = {
   research: { planner: ["Keep the total cost low", "I prefer trains to flights"], challenger: ["Question every price"], tester: ["Every price needs a date"], checker: ["Reject prices older than a year"],
     coder: ["Prefer official websites", "Keep the report to one page"], reviewer: ["Tell me the biggest risk first"] },
 };
+const atWork = id => !!run && state?.status === "running" && (live?.actor || active) === id;
+let metAtWork = false;
+setInterval(() => { if (met && atWork(met) !== metAtWork) showMet(); }, 500);
 function showMet(fresh) {
-  const a = CAST[met], mine = told.filter(t => t.role === met);
+  const a = CAST[met], mine = told.filter(t => t.role === met), now = metAtWork = atWork(met);
+  $("tell").hidden = now; $("occupied").hidden = !now; $("agent").classList.toggle("occupied", now);
+  $("occupied").firstChild.textContent = `The ${a.name} is working right now`;
   $("agent").style.setProperty("--c", a.color);
   $("agentname").textContent = a.name; $("uses").textContent = a.model || "";
-  $("hello").textContent = a.hello; $("asks").textContent = mine.length ? "I'll keep this in mind" : "Anything I should keep in mind?";
+  $("hello").textContent = a.hello; $("asks").textContent = now ? "What I'm working with" : mine.length ? "I'll keep this in mind" : "Anything I should keep in mind?";
   $("given").replaceChildren(...mine.length ? mine.map(t => {
     const li = make("li", t.id === fresh ? "fresh" : "", t.text), b = make("button", "", "✕"); b.type = "button"; b.setAttribute("aria-label", `Remove: ${t.text}`);
     b.onclick = () => change("/api/notes/remove", { role: met, id: t.id, run: run || "" });
     li.append(b, make("small", "", t.always ? "Every run" : "This run only")); return li;
-  }) : [make("li", "none", "Nothing yet, so I work from your task alone. Tell me what you'd tell a colleague: what matters, what to avoid, what I can't know.")]);
-  $("wipe").hidden = mine.length < 2; $("scope").hidden = over();
+  }) : [make("li", "none", now ? "No instructions from you for this turn." : "Nothing yet, so I work from your task alone. Tell me what you'd tell a colleague: what matters, what to avoid, what I can't know.")]);
+  $("wipe").hidden = now || mine.length < 2; $("scope").hidden = over();
   $("words").placeholder = `Tell the ${a.name} something`; $("words").setAttribute("aria-label", `Instruction for the ${a.name}`);
   $("ideas").replaceChildren(...(IDEAS[kind][met] || []).filter(i => !mine.some(t => t.text === i)).map(i => {
     const b = make("button", "", i); b.type = "button"; b.onclick = () => { $("words").value = i; $("words").focus(); }; return b;

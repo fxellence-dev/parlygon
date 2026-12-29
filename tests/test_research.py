@@ -138,6 +138,11 @@ def test_unsourced_report_goes_back_then_is_saved(run):
     assert quote in report.read_text() and "All checks passed" in report.read_text()
 
 
+def test_a_verdict_never_replaces_the_checks(run):
+    result, _ = run([*START[:3], AIMessage("VERDICT: WRONG"), AIMessage("VERDICT: OK"), AIMessage("VERDICT: OK")], [])
+    assert "1. Sourced: the fare" in result["__interrupt__"][0].value["content"]
+
+
 def test_failed_checks_are_shown_and_the_user_decides(run):
     bad = [FOUND, AIMessage("Take the tram."), AIMessage("1. FAIL no fare\nVERDICT: WRONG")] * research.MAX_ATTEMPTS
     result, report = run([*START, *bad, AIMessage("No fare is given.")], [True, False])

@@ -119,8 +119,9 @@ class State(TypedDict, total=False):
 
 def ollama(role: str, model: str = ""):
     model = model or MODELS[role]
+    short = role in ("critic", "examiner", "vetting")  # a list or a verdict: one went in circles for 9 minutes
     return ChatOllama(
-        model=model, temperature=0.2, num_ctx=32768, num_predict=8192,
+        model=model, temperature=0.2, num_ctx=32768, num_predict=2048 if short else 8192,
         reasoning=role in ("checker", "challenger", "referee") if model.startswith(("qwen3.5", "gemma4")) else None,
     )  # fmt: skip
 

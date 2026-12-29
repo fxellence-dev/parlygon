@@ -61,7 +61,8 @@ PROMPTS = {
     " 'Sourced:' for facts that need a source, 'Judged:' for anything else. Check what the user gets, never the wording,"
     " disclaimers or method. Do not ask for anything the task and the"
     " plan do not.",
-    "vetting": "You check the examiner's list before the work starts. Would a report that misses part of the task still"
+    "vetting": "You check the examiner's list before the work starts. There is no report yet, so never judge the plan or"
+    " ask for results: only the list counts. Be brief, at most 150 words, and decide each check once. Would a report that misses part of the task still"
     " pass? Does a check ask for something the task does not want, or that nobody can decide from the report? Is it about wording or a disclaimer"
     " instead of what the user gets? Name only"
     " such problems, with the correction. End with one line: 'VERDICT: OK' or 'VERDICT: WRONG'.",
@@ -376,7 +377,9 @@ def nodes(agent, log, run_dir) -> list:
         request = f"Task:\n{s['task']}\n\nPlan:\n{s['plan']}"
         listed = ""
         for _ in range(2):  # the user sees the list before it counts, so a stubborn argument may end here
-            listed = agent(s, "tester", request, "examiner").strip() or listed
+            answer = agent(s, "tester", request, "examiner").strip()
+            if re.search(r"^\W*\d+[.)]|^\s*[-*•]\s", answer, re.MULTILINE):  # sometimes it only answers the checker, such as 'VERDICT: OK'
+                listed = answer
             verdict = agent(s, "checker", f"Task:\n{s['task']}\n\nPlan:\n{s['plan']}\n\nChecks:\n{listed}", "vetting")
             if listed and passed(verdict):
                 break

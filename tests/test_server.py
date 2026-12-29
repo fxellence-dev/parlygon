@@ -113,7 +113,18 @@ def test_live_state_and_models(client):
     assert live["actor"] == "challenger" and live["text"] == "No objections."
 
 
-def test_a_task_without_a_repo(client):
+def test_a_task_without_a_repo(client, monkeypatch):
+    class Model:
+        def __init__(self, seat):
+            self.said = "1. Sourced: the fares" if seat == "examiner" else "No objections."
+
+        def bind_tools(self, tools):
+            return self
+
+        def stream(self, messages):
+            yield AIMessage(self.said)
+
+    monkeypatch.setattr(server, "build", lambda saver, runs: graph.build(saver, runs, Model))
     run_id = client.post("/api/runs", json={"task": "a trip to Lisbon"}).json()["id"]
     state = settle(run_id)
     assert state["question"] == "Approve this plan?" and "How the result will be checked" in state["content"]
@@ -165,6 +176,17 @@ def test_instructions_reach_only_their_agent_until_removed(client, monkeypatch):
     left = client.post("/api/notes/remove", json={"role": "planner", "id": both[0]["id"], "run": run_id}).json()
     assert [n["text"] for n in left] == ["Only here"]
     assert client.post("/api/notes/remove", json={"run": run_id}).json() == []
+
+
+def test_a_working_agent_takes_no_instructions(client):
+    run_dir = server.RUNS / "0123abcd"
+    run_dir.mkdir(parents=True)
+    (run_dir / "live.json").write_text('{"actor": "planner"}')
+    lock = server.try_lock(run_dir)
+    add = lambda role: client.post("/api/notes", json={"role": role, "text": "Prefer one file"}).status_code
+    assert (add("planner"), add("coder")) == (409, 200)
+    lock.close()
+    assert add("planner") == 200
 
 
 def test_cloud_models_stop_at_the_limit(client, monkeypatch):

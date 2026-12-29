@@ -209,12 +209,19 @@ def list_notes(run: str = ""):
     return [{**n, "always": n in always} for n in settings.notes(RUNS, find_run(run).name if run else "")]
 
 
+def at_work(role: str) -> bool:
+    """Whether this agent is in the middle of a turn, in any run."""
+    return any(json.loads(f.read_text())["actor"] == role and is_running(f.parent) for f in RUNS.glob("*/live.json"))
+
+
 @app.post("/api/notes")
 def add_note(body: Note):
     if body.role not in ROLE_TOOLS or not body.text.strip():
         raise HTTPException(400, "Write an instruction for one of the agents")
     if SECRET.search(body.text):
         raise HTTPException(400, "That looks like it contains a secret. Agents never need one.")
+    if at_work(body.role):
+        raise HTTPException(409, "This agent is working right now. Add it when the turn is over.")
     try:
         settings.add_note(find_run(body.run) if body.run else RUNS, body.role, body.text.strip())
     except ValueError as e:
