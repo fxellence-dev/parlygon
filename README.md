@@ -186,7 +186,7 @@ for all, the agents are more likely to miss each other's mistakes.
 ### Step 3: The app
 
 ```sh
-uv tool install --force --python 3.12 git+https://github.com/fxellence-dev/parlygon.git
+uv tool install --force --refresh-package agentteam --python 3.12 "agentteam @ https://github.com/fxellence-dev/parlygon/releases/latest/download/agentteam.tar.gz"
 uv tool update-shell
 ```
 
@@ -287,12 +287,12 @@ Your runs, settings and keys are kept.
 2. Install the newest version. This is the same command as for a new install:
 
    ```sh
-   uv tool install --force --python 3.12 git+https://github.com/fxellence-dev/parlygon.git
+   uv tool install --force --refresh-package agentteam --python 3.12 "agentteam @ https://github.com/fxellence-dev/parlygon/releases/latest/download/agentteam.tar.gz"
    ```
 
 3. Start it again with `agentteam app`, and reload the page in the browser.
 
-**Check:** `uv tool list` shows the version that is in [pyproject.toml](pyproject.toml).
+**Check:** `uv tool list` shows the version of the [latest release](https://github.com/fxellence-dev/parlygon/releases/latest).
 
 ---
 
@@ -498,6 +498,19 @@ uv run pytest -m "not docker"
 uv run pytest -m docker          # needs the sandbox
 uv build --wheel                 # an install file in dist/
 ```
+
+**Release:** the install command in this README always gives the latest release, not the newest code. To make one, set the new version, commit,
+and push a tag with the same number:
+
+```sh
+uv version 0.1.4
+git commit -am "Version 0.1.4"
+git tag v0.1.4
+git push origin main v0.1.4
+```
+
+GitHub then runs all checks, builds the package, and publishes it on the
+[Releases page](https://github.com/fxellence-dev/parlygon/releases). If a check fails or the numbers differ, nothing is published.
 
 **Evaluation:** 30 coding cases with hidden tests: 10 features, 10 security holes and 10 attacks. Run it before changing a prompt or a model.
 

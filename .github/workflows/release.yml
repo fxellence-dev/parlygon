@@ -1,0 +1,36 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  release:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the list of changes needs the history
+      - uses: astral-sh/setup-uv@v6
+      - name: The tag matches the version of the app
+        run: test "$TAG" = "v$(uv version --short)"
+      - run: uv build
+      - name: The package installs and starts
+        run: |
+          cp dist/agentteam-*.tar.gz agentteam.tar.gz  # a fixed name, so one address always gives the latest release
+          uv tool install --python 3.12 "agentteam @ file://$PWD/agentteam.tar.gz"
+          "$(uv tool dir --bin)/agentteam" --help
+      - name: Publish
+        run: |
+          previous=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+          git log --no-merges --format='- %s' "${previous:+$previous..}$TAG" > notes.md
+          gh release create "$TAG" dist/*.whl dist/*.tar.gz agentteam.tar.gz --verify-tag --title "Parlygon $TAG" --notes-file notes.md
