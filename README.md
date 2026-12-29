@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/banner.png" alt="Parlygon. They argue. You decide." width="100%"></p>
 
-**Parlygon is a team of AI agents that runs on your own Mac.** Give it a question or a coding task. One agent makes a plan, another
+**Parlygon is a team of AI agents that runs on your own computer.** Give it a question or a coding task. One agent makes a plan, another
 attacks it, others do the work and check it, and nothing is finished until you approve it. It uses free local models by default, so there
 is no subscription and no cost per question.
 
@@ -30,8 +30,8 @@ is no subscription and no cost per question.
 - **Safe coding.** Tests are written before the code. The code runs in a sandbox without internet, and agents cannot change existing tests.
 - **Watch them work.** Each agent is a character on the screen. Click one to see its job or give it instructions.
 - **Keep going later.** Stop a run and continue it from the last finished step. All past runs are kept.
-- **Your choice of models.** Local models, models shared from another Mac, Claude, or GitHub Copilot, set for each agent.
-- **Share your models.** Let a few people use the models on your Mac, with their own keys and a queue.
+- **Your choice of models.** Local models, models shared from another computer, Claude, or GitHub Copilot, set for each agent.
+- **Share your models.** Let a few people use the models on your computer, with their own keys and a queue.
 - **Alerts.** Your computer tells you when the team needs an answer, when it is your turn in the queue, or when a run is done.
 
 ---
@@ -40,12 +40,12 @@ is no subscription and no cost per question.
 
 ### Let an AI assistant do it
 
-Paste this into an assistant that can run commands on your Mac, such as Claude Code or Codex. A chat assistant such as ChatGPT or Claude can
+Paste this into an assistant that can run commands on your computer, such as Claude Code or Codex. A chat assistant such as ChatGPT or Claude can
 guide you through the same steps, but you type the commands yourself.
 
 ```text
 Read https://raw.githubusercontent.com/fxellence-dev/parlygon/main/README.md
-Then install Parlygon on this Mac, or update it if it is already installed.
+Then install Parlygon on this computer, or update it if it is already installed.
 Follow "Rules for AI assistants" and the numbered steps. Tell me when I have to do something myself.
 ```
 
@@ -65,16 +65,54 @@ Follow "Rules for AI assistants" and the numbered steps. Tell me when I have to 
 
 ### What you need
 
-- **A Mac.** It was built and tested on Apple silicon. Linux may work but is not tested as a desktop app. **Windows does not work.**
-- **For local models: a lot of memory.** The recommended models were tested on a Mac with 64 GB. With less, use shared models or a cloud
-  model, or pick smaller local models in Settings.
-- **For PDF reports:** Chrome, Edge, Brave or Chromium.
+- **A Mac, Linux, or Windows 10/11 with WSL2:**
+
+  | System | How well tested |
+  |---|---|
+  | **Mac** | Built and used every day on Apple silicon. |
+  | **Linux** | The automatic tests run on Ubuntu, and the app installs and starts there. Full runs with local models are not tested. |
+  | **Windows** | Only inside WSL2, Microsoft's own Linux for Windows: [set it up first](#windows-set-up-wsl2-first). Should work like Linux, but not tested yet. It does not run directly in PowerShell. |
+
+- **For local models: enough memory.** They run on all three systems, but the model has to fit:
+
+  | Memory | Local models |
+  |---|---|
+  | About 64 GB | The recommended ones. Tested on a Mac. |
+  | About 16 to 32 GB | [Smaller ones](#smaller-models-for-a-normal-laptop). Not tested with Parlygon: expect weaker plans and reports. |
+  | 8 GB | Better to use shared models or a cloud model. Then any laptop will do. |
+
+- **For PDF reports:** Chrome, Edge, Brave or Chromium. On Linux and WSL2, install Google Chrome inside Linux.
 
 You don't need to install Python yourself.
 
+### Windows: set up WSL2 first
+
+👤 Open PowerShell as administrator, run this, and restart the computer:
+
+```powershell
+wsl --install
+```
+
+Then open **Ubuntu** from the Start menu and choose a user name and password. **From here on, type every command in that Ubuntu window and
+follow the Linux steps.** Keep your code projects inside Ubuntu too. The app's page opens in your normal Windows browser.
+
+WSL2 normally gets only half of the computer's memory, which matters for local models. Microsoft explains
+[how to change it](https://learn.microsoft.com/windows/wsl/wsl-config).
+
+**Check:** `uname -s` in the Ubuntu window prints `Linux`.
+
 ### Step 1: Basic tools
 
-👤 **Homebrew**, if `brew --version` fails. It asks for the Mac's password, so the user runs this in their own Terminal, and then the
+**Linux and WSL2** (Ubuntu or Debian; 👤 the first line asks for the password):
+
+```sh
+sudo apt-get update && sudo apt-get install -y git curl
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Open a new Terminal window, and go to the check below.
+
+**Mac:** 👤 **Homebrew**, if `brew --version` fails. It asks for the Mac's password, so the user runs this in their own Terminal, and then the
 "Next steps" commands it prints:
 
 ```sh
@@ -93,15 +131,23 @@ brew install uv git
 
 | Choice | Best for | What to do |
 |---|---|---|
-| **A. This Mac** | A Mac with a lot of memory. Free, and private. | Step 2A |
-| **B. Someone else's Mac** | You got a code from a person who shares their models. Free. | Skip to step 3 |
-| **C. A cloud model** | No strong Mac, no code. Claude is billed per use; Copilot uses your plan. | Skip to step 3 |
+| **A. This computer** | A computer with enough memory. Free, and private. | Step 2A |
+| **B. Someone else's computer** | You got a code from a person who shares their models. Free. | Skip to step 3 |
+| **C. A cloud model** | No strong computer, no code. Claude is billed per use; Copilot uses your plan. | Skip to step 3 |
 
 #### Step 2A: Local models
+
+On a Mac:
 
 ```sh
 brew install --cask ollama-app
 open -a Ollama
+```
+
+On Linux and WSL2 (👤 it asks for the password):
+
+```sh
+curl -fsSL https://ollama.com/install.sh | sh
 ```
 
 If Ollama is already installed, only open it. 👤 If its window asks something the first time, the user answers it.
@@ -124,6 +170,19 @@ ollama pull gpt-oss:20b
 
 **Check:** `ollama list` shows each of them.
 
+#### Smaller models for a normal laptop
+
+If the models above don't fit, download one small model instead (about 7 GB):
+
+```sh
+ollama pull qwen3.5:9b
+```
+
+👤 After step 4, open **Settings** and choose it for **every** agent, for *Research tasks* and, if you need them, *Coding tasks*. With one model
+for all, the agents are more likely to miss each other's mistakes.
+
+**Check:** no agent in Settings says its model is *not available*.
+
 ### Step 3: The app
 
 ```sh
@@ -145,7 +204,7 @@ agentteam app
 ```
 
 Open **http://127.0.0.1:8765**. Leave the Terminal window open: closing it stops the app, and **Ctrl+C** stops it too.
-The app does not start by itself after a restart of the Mac.
+The app does not start by itself after a restart of the computer.
 
 An assistant can start it in the background instead:
 
@@ -162,7 +221,7 @@ nohup agentteam app > ~/.agentteam/app.log 2>&1 &
 
 | Connection | Needed? | Where it comes from |
 |---|---|---|
-| **Shared models** | Only for choice B | The person who shares their models sends one code. Paste **all of it**, from `https://` to the end. If that Mac is on Tailscale, first install [Tailscale](https://tailscale.com/download) and accept their invitation. |
+| **Shared models** | Only for choice B | The person who shares their models sends one code. Paste **all of it**, from `https://` to the end. If that computer is on Tailscale, first install [Tailscale](https://tailscale.com/download) and accept their invitation. |
 | **Tavily web search** | Strongly advised for research | Make a key at [app.tavily.com](https://app.tavily.com/). Without it the team only looks in Wikipedia and Wikivoyage, so it won't find things like shop prices or news. |
 | **Claude** | Only for choice C | An API key from the [Claude Console](https://platform.claude.com/). It is billed per use, apart from a Claude subscription. |
 | **GitHub Copilot** | Only for choice C | A [fine-grained token](https://github.com/settings/personal-access-tokens/new) with the *Copilot Requests* permission. |
@@ -174,7 +233,9 @@ tab of Settings, for both *Coding tasks* and *Research tasks*.
 
 ### Step 6 (optional): The sandbox for coding tasks
 
-Research does not need this. Coding tasks run in a small virtual machine, away from your files.
+Research does not need this. It keeps the code that agents write away from your files.
+
+**On a Mac**, it is a small virtual machine:
 
 ```sh
 brew install colima docker
@@ -186,6 +247,23 @@ colima start --profile agentteam --activate=false --cpu 4 --memory 8 --disk 30 -
 `colima start` line again before a coding task.
 
 **Check:** `DOCKER_CONTEXT=colima-agentteam docker info --format '{{.ServerVersion}}'` prints a version.
+
+**On Linux and WSL2**, it is Docker itself. 👤 It asks for the password:
+
+```sh
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker "$USER"
+```
+
+Sign out and in again (on WSL2, run `wsl --shutdown` in PowerShell and reopen Ubuntu). From then on, start the app with this line:
+
+```sh
+AGENTTEAM_DOCKER_CONTEXT=default agentteam app
+```
+
+⚠️ This is a little less separate than on a Mac: the code runs in a locked-down container without internet, but not in its own virtual machine.
+
+**Check:** `DOCKER_CONTEXT=default docker info --format '{{.ServerVersion}}'` prints a version.
 
 ### Step 7: Final check
 
@@ -226,7 +304,7 @@ Your runs, settings and keys are kept.
 4. Read the plan, then approve or reject it. Rejecting ends the run, so you can start again with a clearer task.
 5. At the end, read the report. If a check failed, it says so at the top. Accept it, then save it as a PDF.
 
-A run can take from several minutes to much longer. It depends on the task and the Mac.
+A run can take from several minutes to much longer. It depends on the task and the computer.
 
 **For code**, choose **Change my code**. The project must:
 
@@ -246,10 +324,10 @@ Ask for one small, exact change. You approve the plan, any new library, and the 
 | `agentteam: command not found` | Run `uv tool update-shell`, then open a new Terminal window. |
 | The page does not open | The app must be running. The address is `http://127.0.0.1:8765`, not `https`. |
 | `address already in use` | The app is already running in another window. Use that one, or stop it first. |
-| *Ollama is not answering* | Run `open -a Ollama`, then press **Check again** in Settings. |
+| *Ollama is not answering* | Mac: run `open -a Ollama`. Linux and WSL2: run `sudo systemctl start ollama`. Then press **Check again** in Settings. |
 | An agent's model is *not available* | Download it with `ollama pull <name>`, or pick another model in Settings. |
 | *This code is not accepted* | Paste the whole code again, including `https://…#`. If it still fails, ask for a new one. |
-| *The Mac with the shared models could not be reached* | Switch Tailscale on at your side. Then ask the owner whether their Mac is awake. |
+| *The Mac with the shared models could not be reached* | Switch Tailscale on at your side. Then ask the owner whether their computer is awake. |
 | *The shared models are not running* | The owner has to run `agentteam share`. |
 | *Your run is in the queue* | Nothing is wrong. Someone else is using the shared models, and your run starts by itself. |
 | *Could not answer: search is currently too busy* | Wikipedia is overloaded. The team tries again by itself. A Tavily key avoids it. |
@@ -272,13 +350,13 @@ This keeps your runs and settings. The commands below **delete them for good**, 
 rm -rf ~/.agentteam ~/.config/agentteam
 ```
 
-Only if you set up the sandbox: `colima delete --profile agentteam`. Models are large; remove each with `ollama rm <name>`.
+Only if you set up the sandbox on a Mac: `colima delete --profile agentteam`. Models are large; remove each with `ollama rm <name>`.
 
 ---
 
 ## Share your models
 
-Let a few people use the models on your Mac. Their runs, code and web searches stay on their own computers. Your own runs go first,
+These steps were tested on a Mac. Let a few people use the models on it. Their runs, code and web searches stay on their own computers. Your own runs go first,
 then one person at a time.
 
 **People reach your Mac through [Tailscale](https://tailscale.com/), a private network.** ⚠️ Never put Ollama itself on a network, because it
@@ -343,7 +421,7 @@ anything, also without this app.
 | Search words in research tasks | Tavily, or Wikipedia and Wikivoyage. Searches with email addresses or long numbers are refused. |
 | Names of things in a report, for photos and the map | Wikipedia, Wikimedia and OpenStreetMap |
 | Names of code libraries | The usual download sites, such as PyPI and Maven Central |
-| Your task and the files an agent reads | Nowhere with local models. With shared or cloud models: to that Mac or company. |
+| Your task and the files an agent reads | Nowhere with local models. With shared or cloud models: to that computer or company. |
 
 **What protects you**
 
@@ -383,7 +461,7 @@ It is built with [LangGraph](https://github.com/langchain-ai/langgraph), FastAPI
 | `agentteam research "<task>"` | Does a research task in the Terminal |
 | `agentteam deliver <folder> "<task>"` | Does a coding task in the Terminal |
 | `agentteam resume <run id>` | Continues a paused run |
-| `agentteam share` | Lends the models on this Mac to people with a key |
+| `agentteam share` | Lends the models on this computer to people with a key |
 | `agentteam keys add\|remove\|list` | Manages those keys |
 
 | Place | What is in it |
