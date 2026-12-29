@@ -2,6 +2,4 @@
   <clipPath id="right"><path d="M66.5 0H128v128H66.5z"/></clipPath>
   <path d="M61.5 120H20q-10 0-10-10V59.5A51.5 51.5 0 0 1 61.5 8z" fill="#2747d9"/>
   <polygon points="66.5,12.0 79.2,25.0 97.1,21.9 99.7,39.9 116.0,47.9 107.5,64.0 116.0,80.1 99.7,88.1 97.1,106.1 79.2,103.0 66.5,116.0" fill="#e5432d" stroke="#e5432d" stroke-width="8" stroke-linejoin="round" clip-path="url(#right)"/>
-  <g fill="#fff"><circle cx="36" cy="64" r="16"/><circle cx="92" cy="64" r="16"/></g>
-  <g fill="#14242b"><circle cx="36" cy="64" r="8"/><circle cx="92" cy="64" r="8"/></g>
 </svg>
