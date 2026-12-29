@@ -206,7 +206,7 @@ def build(saver, runs: Path, llm=ollama, model_for=MODELS.__getitem__):
         garbled = 0
         for steps_left in range(MAX_STEPS, 0, -1):
             if tools and (gate.stuck or steps_left == 1):  # going in circles: an answer is worth more than another call
-                log(s)(role, "step_limit", "no more tools, it has to answer now")
+                log(s)(role, "step_limit", "kept repeating the same step, so it answers with what it has" if gate.stuck else "no steps left, so it answers with what it has")
                 # Claude wants to see the tools it used earlier, even if it may not use them again.
                 model, tools = llm(seat).bind_tools(tools, tool_choice={"type": "none"}) if name.startswith("claude:") else llm(seat), []
                 messages.append(HumanMessage("You cannot use tools any more. Give your final answer now, from what you know."))

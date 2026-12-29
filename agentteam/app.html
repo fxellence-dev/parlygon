@@ -757,7 +757,7 @@ function describe(e) {
   if (e.event === "pictures") return d.startsWith("none") || d === "0 photos" ? "No photos for this report" : `Added ${d.replace(/^1 photos/, "1 photo").replace(", ", " and ")} to the report`;
   if (e.event === "apply") return `Saved to branch ${d}`;
   if (e.event === "told") return `Following your instructions: ${d.split("\n").join("; ")}`;
-  if (e.event === "step_limit") return "Ran out of steps";
+  if (e.event === "step_limit") return d.startsWith("no more tools") ? "Stopped early, so it answers with what it has" : d[0].toUpperCase() + d.slice(1);  // the first is from older runs
   if (e.event === "error") return `Something broke: ${d}`;
   if (e.actor === "human" && e.event !== "task") return d === "approved" ? `Approved the ${e.event}` : `Rejected the ${e.event}`;
   return d;

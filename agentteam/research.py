@@ -161,8 +161,8 @@ def load_page(url: str) -> str:
 
 
 def plain(text: str) -> str:
-    """For comparing a quote with a page: spacing and quote marks do not matter, every other character does."""
-    return " ".join(text.translate(str.maketrans("“”‘’\u2013\u2014", "\"\"''--")).split())
+    """For comparing a quote with a page: spacing, quote marks and Markdown bold do not matter, every other character does."""
+    return " ".join(text.replace("**", "").translate(str.maketrans("“”‘’\u2013\u2014", "\"\"''--")).split())
 
 
 def numbers(text: str) -> set[float]:
@@ -218,13 +218,17 @@ class Desk(Gateway):
         # Everyone else works from the task and the report only, so of a web page they see only the quotes.
     }  # fmt: skip
 
+    @property
+    def stuck(self) -> bool:  # a refused quote gets one more round, to read that it must move on
+        return any(n >= self.max_same_calls + call.startswith("cite ") for call, n in self.seen.items())
+
     def tools(self) -> list:
         return [tool(getattr(self, name)) for name in sorted(self.allowed.get(self.job, ()))]
 
     def __init__(self, folder: Path, role: str, task: str, log, job: str = ""):
         self.job = job or role
         self.file, self.role, self.task, self.log = folder / "desk.json", role, task, log
-        self.seen, self.read = {}, 0
+        self.seen, self.read, self.refused = {}, 0, set()
         self.found = {"pages": [], "quotes": [], "sums": []}
         if self.file.exists():
             self.found = json.loads(self.file.read_text())
@@ -310,6 +314,9 @@ class Desk(Gateway):
         if not 10 <= len(quote) <= 600:
             raise Blocked("a quote must have 10 to 600 characters: take only the sentence with the fact")
         if quote not in (words := plain(text)):
+            if quote in self.refused:
+                raise Blocked("this quote was refused before; leave it and go on with the next fact")
+            self.refused.add(quote)
             at = words.find(quote[:20])
             near = f" The page says: {words[at : at + len(quote) + 60]}" if at >= 0 else ""
             raise Blocked(f"these exact words are not on that page; copy a passage word for word.{near}")
