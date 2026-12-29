@@ -488,18 +488,19 @@ for (const [who, label] of STEPS) {
 }
 
 /* The same seats do another job when the task is not code. */
-const CODE = { tester: { ...CAST.tester }, coder: { ...CAST.coder }, checker: { ...CAST.checker }, planner: { ...CAST.planner }, reviewer: { ...CAST.reviewer } };
+const CODE = { challenger: { ...CAST.challenger }, tester: { ...CAST.tester }, coder: { ...CAST.coder }, checker: { ...CAST.checker }, planner: { ...CAST.planner }, reviewer: { ...CAST.reviewer } };
 const RESEARCH = {
-  planner: { name: "Planner", hello: "I decide what to look up and list what I had to assume, so you can correct me." },
-  tester: { name: "Examiner", hello: "I write the checks your answer must pass, before anyone starts working on it." },
-  checker: { name: "Checker", hello: "I hold the report against every check. I didn't write it, so I have nothing to defend." },
-  coder: { name: "Researcher", hello: "I look things up and write the report. Every figure needs a quote or a sum behind it, or I must call it an estimate." },
-  reviewer: { name: "Reviewer", hello: "I argue the opposite case: what would make this a bad answer for you?" },
+  planner: { name: "Planner", hello: "I work out what to look up and tell you what I had to assume, so you can correct me." },
+  challenger: { name: "Doubter", hello: "I ask the awkward questions before anyone starts. What did we miss? What if that's wrong?" },
+  tester: { name: "List Maker", hello: "I turn your wishes into a checklist, so nothing you asked for gets forgotten." },
+  checker: { name: "Fact Checker", hello: "I go through the finished report with the checklist in hand. I didn't write it, so I have nothing to defend." },
+  coder: { name: "Reporter", hello: "I look things up and write your report. Every figure needs a source or a sum behind it, or I call it an estimate." },
+  reviewer: { name: "Critic", hello: "I look for reasons not to trust the report, so you hear them before you decide." },
 };
 let kind = "code", models = {};
 const away = model => /^(claude|copilot):/.test(model);
 const nice = model => away(model) ? `${model.slice(model.indexOf(":") + 1)}, ${model.startsWith("copilot") ? "Copilot" : "cloud"}` : model;
-const stepName = i => kind === "research" ? ["Plan", "", "Checks", "Research", "Review", "Report"][i] : STEPS[i][1];
+const stepName = i => kind === "research" ? ["Plan", "", "Checklist", "Research", "Review", "Report"][i] : STEPS[i][1];
 function setKind(k) {
   kind = k;
   for (const [id, a] of Object.entries(k === "research" ? RESEARCH : CODE)) {
@@ -799,12 +800,12 @@ const TURN = {
   fix_tests: () => ["Correcting the test the referee ruled against", "Next: the tests run again"],
 };
 const RESEARCH_TURN = {
-  planner: n => n > 1 ? ["Reworking the plan after the Challenger's objections", "Next: the Examiner writes the checks"]
-    : ["Deciding what to look up and what to assume", "Next: the Challenger looks for holes in it"],
-  challenger: () => ["Looking for missed requirements and shaky assumptions", "Next: the Planner answers"],
-  tester: n => [n > 1 ? "Correcting the checks" : "Writing the checks your answer must pass", "Next: the Checker tests the list itself"],
+  planner: n => n > 1 ? ["Reworking the plan after the Doubter's objections", "Next: the List Maker writes the checklist"]
+    : ["Deciding what to look up and what to assume", "Next: the Doubter looks for holes in it"],
+  challenger: () => ["Looking for what we missed or got wrong", "Next: the Planner answers"],
+  tester: n => [n > 1 ? "Correcting the checklist" : "Turning your wishes into a checklist", "Next: the Fact Checker goes over the list"],
   checker: () => ["Checking the others' work against your task", "Next: it is accepted, or goes back with reasons"],
-  coder: n => [n > 1 ? "Correcting what the checks found" : "Looking things up and writing the report", "Next: code traces every figure, then the Checker grades it"],
+  coder: n => [n > 1 ? "Correcting what didn't pass" : "Looking things up and writing the report", "Next: the app traces every figure, then the Fact Checker goes through the checklist"],
   reviewer: () => ["Arguing the opposite case", "Next: you accept or reject the report"],
 };
 /* What a finished turn came to, in one line. */
@@ -816,7 +817,7 @@ function outcome(id, said) {
   if (part === "pictures") return "I chose what to show";
   if (part === "researcher") return "The research is done";
   return { planner: turns.planner > 1 ? "Here is the improved plan" : "Here is my plan", challenger: none ? "No objections, the plan holds" : "I'm not convinced yet", librarian: "The library is added",
-    tester: kind === "research" ? "Here is what the answer must pass" : "The tests are written", checker: "Here is what I found", coder: kind === "research" ? "The report is written" : "The code is written",
+    tester: kind === "research" ? "Here is the checklist" : "The tests are written", checker: "Here is what I found", coder: kind === "research" ? "The report is written" : "The code is written",
     reviewer: none ? "I found no problems" : "Here is what worries me" }[id];
 }
 const JUDGES = ["checker", "challenger", "reviewer"];
@@ -834,7 +835,7 @@ function startTurn(e) {
   part = job; if (kind === "research") job = "";  // its jobs are the normal turns of these seats
   if (!job) n = turns[id] = (turns[id] || 0) + 1;
   activate(id, job); give(id);
-  const made = kind === "research" && { tester: "Checks", coder: "Report" }[id];
+  const made = kind === "research" && { tester: "List", coder: "Report" }[id];
   if (made) work(made, id); else if (id === "planner") work("Plan", id); else if (id === "reviewer") work(kind === "research" ? "Report" : "Change", "coder"); else if (["tester", "coder", "librarian"].includes(id)) stamp();
   const [doing, next] = turnText(id, n);
   liveMood = "";
@@ -1310,12 +1311,12 @@ let prefs = null, providers = [];
 const STAGES = {
   code: [["Plan", "planner", "planner", "writes it", "challenger", "challenger", "argues with it"], ["Libraries", "librarian", "librarian", "adds them"], ["Tests", "tester", "tester", "writes them", "checker", "checker", "recomputes them"],
     ["Code", "coder", "coder", "writes it", "reviewer", "reviewer", "reads it"], ["Disputes", "referee", "checker", "decides who is wrong"]],
-  research: [["Plan", "planner", "planner", "writes it", "critic", "challenger", "argues with it"], ["Checks", "examiner", "tester", "writes them", "vetting", "checker", "tests the list"],
-    ["Research", "researcher", "coder", "looks things up", "reviewer", "reviewer", "argues the opposite"], ["Report", "writer", "coder", "writes it", "grading", "checker", "grades it"]],
+  research: [["Plan", "planner", "planner", "writes it", "critic", "challenger", "argues with it"], ["Checklist", "examiner", "tester", "writes it", "vetting", "checker", "goes over it"],
+    ["Research", "researcher", "coder", "looks things up", "reviewer", "reviewer", "argues the opposite"], ["Report", "writer", "coder", "writes it", "grading", "checker", "checks it"]],
 };
 const KEYS = [["claude", "anthropic", "Claude", "An API key from the Claude Console. It is billed per use, apart from a Claude subscription.", "https://platform.claude.com/"],
   ["copilot", "copilot", "GitHub Copilot", "A fine-grained GitHub token with the Copilot Requests permission. It uses your Copilot plan.", "https://github.com/settings/personal-access-tokens/new"],
-  ["tavily", "tavily", "Tavily web search", "Lets the Researcher search the whole web.", "https://app.tavily.com/"]];
+  ["tavily", "tavily", "Tavily web search", "Lets the Reporter search the whole web for research tasks.", "https://app.tavily.com/"]];
 const family = model => model.slice(away(model) ? model.indexOf(":") + 1 : 0).match(/^[a-z]*/i)[0].toLowerCase();
 const seatName = (seat, id, k) => (k === "research" ? RESEARCH : CODE)[id]?.name || CAST[id].name;
 const TABS = { team: ["Who thinks with what", "Different model families catch each other's mistakes, so the recommended team is mixed."],
@@ -1342,7 +1343,7 @@ function seatRow(seat, id, does) {
 function teamPane() {
   const top = make("div", "top"), reset = make("button", "quiet", "Use the recommended team"), seats = STAGES[view].flatMap(s => [[s[1], s[2]], ...s[4] ? [[s[4], s[5]]] : []]);
   reset.onclick = () => save({ models: Object.fromEntries(Object.keys(prefs.models).map(seat => [seat, ""])) }); reset.disabled = Object.keys(prefs.models).every(s => prefs.models[s] === prefs.defaults[s]);
-  top.append(choice("view", [["code", "Coding tasks"], ["research", "Any other task"]], view, v => { view = v; showSettings(); $("pane").querySelector(".pick input:checked").focus(); }), reset);
+  top.append(choice("view", [["code", "Coding tasks"], ["research", "Research tasks"]], view, v => { view = v; showSettings(); $("pane").querySelector(".pick input:checked").focus(); }), reset);
   const list = make("div");
   for (const [stage, seat, id, does, judge, judgeId, judges] of STAGES[view]) {
     const row = make("div", "stage"); row.append(make("h4", "", stage), seatRow(seat, id, does));

@@ -32,7 +32,7 @@ Agents cannot change existing tests or other build configuration.
 
 The steps are the same: plan, challenge, checks agreed before the work, your approval, work, checking, review, your
 approval. Code instead of a model decides whether a figure may stay in the report: it must be in an exact quote from a
-page, in a sum that code worked out, or in your task, or its line must say "estimate". Then the Checker, who sees only
+page, in a sum that code worked out, or in your task, or its line must say "estimate". Then the Fact Checker, who sees only
 the report and its evidence, grades it against the agreed checks. The result is `.runs/<run id>/report.md`. The
 app shows it with photos and a map where they help, and saves it as a PDF with the Chrome, Edge, Chromium or Brave on
 this computer. For the photos, names of things in the report go to Wikipedia; for the map, its area goes to OpenStreetMap.

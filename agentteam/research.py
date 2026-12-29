@@ -63,7 +63,7 @@ PROMPTS = {
     " 'Sourced:' for facts that need a source, 'Judged:' for anything else. Check what the user gets, never the wording,"
     " disclaimers or method. Do not ask for anything the task and the"
     " plan do not.",
-    "vetting": "You check the examiner's list before the work starts. There is no report yet, so never judge the plan or"
+    "vetting": "You check a list of checks before the work starts. There is no report yet, so never judge the plan or"
     " ask for results: only the list counts. Be brief, at most 150 words, and decide each check once. Would a report that misses part of the task still"
     " pass? Does a check ask for something the task does not want, or that nobody can decide from the report? Is it about wording or a disclaimer"
     " instead of what the user gets? Name only"
@@ -418,14 +418,14 @@ def nodes(agent, log, run_dir) -> list:
             return {**update, "feedback": "\n".join(problems)}
         grades = agent(s, "checker", f"Task:\n{s['task']}\n\nChecks:\n{s['checks']}\n\nReport:\n{report}\n\nEvidence:\n"
                        f"{desk.evidence(used_tags(report)) or '(none)'}", "grading")  # fmt: skip
-        return {**update, "grades": grades, "feedback": "" if passed(grades) else grades or "The checker gave no verdict."}
+        return {**update, "grades": grades, "feedback": "" if passed(grades) else grades or "The Fact Checker gave no verdict."}
 
     def review_report(s):
         if not s["report"]:
-            return {"status": "stopped: the researcher produced no report"}
+            return {"status": "stopped: the Reporter produced no report"}
         notes = agent(s, "reviewer", f"Task:\n{s['task']}\n\nReport:\n{s['report']}")
         illustrate(s)
-        return {"review": notes or "(the reviewer gave no answer)"}
+        return {"review": notes or "(the Critic gave no answer)"}
 
     def illustrate(s):
         answer = agent(s, "reviewer", f"Report:\n{s['report']}", "pictures")
@@ -448,8 +448,8 @@ def nodes(agent, log, run_dir) -> list:
         full = (
             f"{warning}{report}\n\n---\n\n## How this was checked\n\n{state}\n\n- Backed by a quote on a saved page: {len([t for t in used if t[0] == 'S'])}\n"
             f"- Calculated by code: {len([t for t in used if t[0] == 'C'])}\n- Lines with an estimate or something not verified: {guesses}\n\n"
-            f"### The checks\n\n{s['checks']}\n\n### The Checker's answers\n\n{s['grades'] or '(not reached: figures without a source)'}\n\n"
-            f"### The Reviewer's doubts\n\n{s['review']}\n\n### Sources and sums\n\n{desk.evidence(used, titles=True) if used else '(none)'}\n"
+            f"### The checklist\n\n{s['checks']}\n\n### The Fact Checker's answers\n\n{s['grades'] or '(not reached: figures without a source)'}\n\n"
+            f"### The Critic's doubts\n\n{s['review']}\n\n### Sources and sums\n\n{desk.evidence(used, titles=True) if used else '(none)'}\n"
         )
         ok = interrupt({"question": "Accept this report?", "content": full})
         log(s)("human", "report", "approved" if ok is True else "rejected")
