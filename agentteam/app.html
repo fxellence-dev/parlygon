@@ -270,7 +270,14 @@ footer { padding: 0 24px 20px; } main > footer { position: relative; z-index: 6;
 aside { background: var(--paper); display: flex; flex-direction: column; min-height: 0; height: 100dvh; }
 .shut { grid-template-columns: minmax(0, 1fr); } .shut aside { display: none; }
 aside h2 { margin: 24px 20px 10px; font-size: 18px; }
-aside select { margin: 0 20px 6px; padding: 10px 12px; border: 0; border-radius: 12px; background: #e8eff0; min-width: 0; text-overflow: ellipsis; }
+/* past runs: our own list, because the browser's one grows as wide as the longest task */
+#runs { position: relative; margin: 0 20px 6px; } #runs summary { position: relative; padding: 10px 36px 10px 14px; border-radius: 12px; background: #e8eff0; font-weight: 600; cursor: pointer; list-style: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#runs summary::-webkit-details-marker { display: none; } #runs summary:hover { background: #dfe9ea; } #runs summary::after { content: ""; position: absolute; right: 16px; top: 15px; width: 7px; height: 7px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#runs[open] summary::after { top: 19px; transform: rotate(225deg); }
+#runs ul { position: absolute; z-index: 8; left: 0; right: 0; top: calc(100% + 6px); max-height: min(60vh, 520px); overflow: auto; margin: 0; padding: 6px; list-style: none; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1.5px var(--line), 0 14px 34px #14242b38; }
+#runs li button { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 2px 10px; width: 100%; padding: 10px; border-radius: 11px; background: none; text-align: left; font-size: 13.5px; line-height: 1.35; } #runs li button:hover { background: #e8eff0; filter: none; }
+#runs li [aria-current] { background: #dfe9ea; } #runs li svg { width: 26px; grid-row: 1 / 3; } #runs li span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+#runs small { font-weight: 500; font-size: 12px; color: var(--soft); } #runs small b { font-weight: 700; } #runs .Done b { color: #0b6446; } #runs .Rejected b { color: #a8230f; } #runs .Working b { color: #1c35a8; } #runs .none { padding: 10px; color: var(--soft); font-size: 13.5px; }
 #log { flex: 1; overflow-y: auto; padding: 4px 20px 28px; margin: 0; list-style: none; font-size: 13.5px; }
 #log > li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding: 9px 0; }
 #log > li > svg { width: 34px; } #log .team { width: 12px; height: 12px; margin: 5px 11px; border-radius: 50%; background: var(--table); }
@@ -359,7 +366,7 @@ aside select { margin: 0 20px 6px; padding: 10px 12px; border: 0; border-radius:
 </main>
 <aside id="side" aria-label="Conversation">
   <h2>Conversation</h2>
-  <select id="runs" aria-label="Open a past run"></select>
+  <details id="runs"><summary>Open a past run</summary><ul></ul></details>
   <ol id="log" tabindex="0"></ol>
 </aside>
 <dialog id="reader" aria-labelledby="title">
@@ -1061,16 +1068,29 @@ async function api(path, body) {
   if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "That did not work. Check the task and try again.");
   return data;
 }
-async function loadRuns() {
-  const runs = await api("/api/runs"), pick = $("runs");
-  pick.replaceChildren(new Option(runs.length ? "Open a past run" : "No past runs yet", ""), ...runs.map(r => new Option(r.task, r.id)));
-  pick.value = run || "";
+let runs = [];
+function showRuns() {
+  const [head, list] = $("runs").children, now = runs.find(r => r.id === run);
+  head.textContent = now ? now.task : "Open a past run";
+  list.replaceChildren(...runs.length ? runs.map(r => {
+    const li = make("li"), b = make("button"), about = make("small", (r.state || "").split(" ")[0]), at = r.at && new Date(r.at);
+    b.type = "button"; if (r.id === run) b.setAttribute("aria-current", "true");
+    const day = at && (at.toDateString() === new Date().toDateString() ? "Today" : at.toLocaleDateString([], { day: "numeric", month: "short" }));
+    if (r.state) about.append(make("b", "", r.state), ` · ${day}, ${at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`);
+    b.append(mini(r.kind === "research" ? "planner" : "coder"), make("span", "", r.task), about);
+    b.onclick = () => { $("runs").open = false; head.focus(); if (r.id !== run) open(r.id); };
+    li.append(b); return li;
+  }) : [make("li", "none", "No past runs yet")]);
 }
+async function loadRuns() { runs = await api("/api/runs"); showRuns(); }
+$("runs").ontoggle = () => { if ($("runs").open) loadRuns().catch(e => fail(e.message)); };
+$("runs").onkeydown = e => { if (e.key === "Escape") { $("runs").open = false; $("runs").firstElementChild.focus(); } };
+addEventListener("pointerdown", e => { if (!$("runs").contains(e.target)) $("runs").open = false; });
 function open(id) {
   home(); setKind("code");  // the run says so itself if it is not code; the task box must not decide
   run = id; history.replaceState(null, "", "#" + id);
   $("form").hidden = true; $("bar").hidden = false; $("status").textContent = "Opening";
-  clearLog(); $("runs").value = id; $("steps").hidden = false; loadNotes();
+  clearLog(); showRuns(); $("steps").hidden = false; loadNotes();
   CAST.human.label.textContent = "See your task"; CAST.human.el.classList.add("asks");
   focus = null; speaker = null; $("doing").hidden = true; $("who").textContent = "Team"; $("text").textContent = "Getting started";
   source = new EventSource(`/api/runs/${id}/events`);
@@ -1093,7 +1113,7 @@ function home() {
   history.replaceState(null, "", location.pathname);
   $("stage").classList.remove("deciding"); $("choice").hidden = $("before").hidden = $("bar").hidden = $("resume").hidden = $("stop").hidden = true; $("form").hidden = false;
   Object.keys(CAST).forEach(id => { mood(id, "", "smile"); CAST[id].el.classList.remove("active"); });
-  markSteps(-1); $("runs").value = "";
+  markSteps(-1); showRuns();
   busy(); $("read").hidden = true; CAST.human.el.classList.remove("asks"); CAST.human.label.textContent = "";
   $("text").className = ""; $("who").textContent = "The team is ready"; $("doing").textContent = "What shall we work on?"; $("doing").hidden = false; $("text").textContent = "Give us a task below, or click one of us to give instructions.";
   $("steps").hidden = true; $("reader").close(); loadNotes();
@@ -1121,7 +1141,6 @@ $("replay").onclick = () => {
   Object.keys(CAST).forEach(id => { mood(id); CAST[id].el.classList.remove("active"); }); markSteps(-1);
   $("status").textContent = "Replaying"; enqueue([...past, ...(state ? [{ state }] : [])]);
 };
-$("runs").onchange = e => e.target.value ? open(e.target.value) : home();
 $("repo").onchange = () => {
   $("task").placeholder = $("repo").value ? "Describe one small, exact task" : "Ask for anything we can look up, such as a trip or a comparison";
   setKind($("repo").value ? "code" : "research");

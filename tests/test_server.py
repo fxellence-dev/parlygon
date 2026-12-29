@@ -45,11 +45,13 @@ def test_start_wait_and_reject(client):
     run_id = client.post("/api/runs", json={"repo": "python-demo", "task": "add vat"}).json()["id"]
     state = settle(run_id)
     assert state["status"] == "waiting"
+    listed = lambda: tuple(client.get("/api/runs").json()[0][k] for k in ("id", "task", "kind", "state"))
+    assert listed() == (run_id, "add vat", "code", "Not finished")
     url = f"/api/runs/{run_id}/continue"
     assert client.post(url, json={"question": "an older question", "approve": True}).status_code == 409
     assert client.post(url, json={"question": state["question"], "approve": False}).status_code == 200
     assert settle(run_id) == {"status": "finished", "result": "rejected at plan", "report": ""}
-    assert client.get("/api/runs").json() == [{"id": run_id, "task": "add vat"}]
+    assert listed() == (run_id, "add vat", "code", "Rejected")
     assert {"challenger", "human"} <= {e["actor"] for e in server.events(server.RUNS / run_id)}
 
 

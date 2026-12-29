@@ -241,10 +241,15 @@ def list_runs():
     dirs = [d for d in RUNS.iterdir() if re.fullmatch(r"[0-9a-f]{8}", d.name)]
     found = []
     for d in sorted(dirs, key=lambda d: d.stat().st_mtime, reverse=True)[:30]:
-        task = next((e["detail"] for e in events(d) if e["event"] == "task"), None)
+        log = events(d)
+        task = next((e for e in log if e["event"] == "task"), None)
         if task:
-            found.append({"id": d.name, "task": task[:200]})
-    return found
+            answers = [e for e in log if e["actor"] == "human" and e["event"] != "task"]
+            done = any(e["event"] == "apply" for e in log) or any((e["event"], e["detail"]) == ("report", "approved") for e in answers)
+            state = "Working" if is_running(d) else "Done" if done else "Rejected" if answers and answers[-1]["detail"] == "rejected" else "Not finished"
+            kind = "research" if any(e["event"] == "kind" for e in log) else "code"
+            found.append({"id": d.name, "task": task["detail"][:200], "at": task["at"], "kind": kind, "state": state})
+    return sorted(found, key=lambda r: r["at"], reverse=True)
 
 
 @app.post("/api/runs")
