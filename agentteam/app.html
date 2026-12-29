@@ -51,20 +51,20 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 
 /* stage */
 #stage { position: relative; min-height: 0; --size: clamp(66px, min(9.5vw, 15vh), 128px); }
-/* the meeting room, between runs: a screen on the wall, a round table, everyone at it */
-#room, #table, #leg { position: absolute; pointer-events: none; transition: opacity .6s; } .scene :is(#room, #table, #leg) { opacity: 0; }
-#room { left: 0; right: 0; top: 57%; height: 100vh; background: #a5c3ca; border-top: 7px solid #d3e3e5; }
-#leg { left: 43%; right: 43%; top: 78%; bottom: 0; background: #7d5636; clip-path: polygon(28% 0, 72% 0, 76% 78%, 100% 100%, 0 100%, 24% 78%); }
-#table { left: 12%; right: 12%; top: 61%; height: 30%; border-radius: 50%; background: #e7c398; box-shadow: 0 15px 0 #b98555, 0 44px 30px -4px #14242b38; }
-#table svg { position: absolute; left: 50%; top: 53%; width: 46%; transform: translate(-50%, -50%); overflow: visible; }
-.agent.seated { transform: translate(-50%, calc(var(--size) * -.967)); }
-.agent.seated.far > svg { clip-path: polygon(-40% -60%, 140% -60%, 140% calc(82.9% + var(--tilt)), -40% calc(82.9% - var(--tilt))); }
-.agent.seated.far .shadow { opacity: 0; }
-.agent.seated.far b, .agent.seated.you b { width: fit-content; margin: calc(var(--size) * -.13) auto 1px; padding: 1px 10px; border-radius: 5px; background: var(--paper); box-shadow: 0 3px 0 #b98555; position: relative; }
-.agent.seated.far small { color: #5b3d22; }
-#stage:not(.scene) #talk { top: 2.5%; transform: translate(-50%, 0); width: min(56%, 620px); }
-#stage:not(.scene) #bubble { border: 9px solid var(--ink); border-radius: 20px; background: var(--ink); box-shadow: 0 7px 0 #14242b2b; }
-#stage:not(.scene) #head { padding-top: 2px; } #stage:not(.scene) #text { max-height: 17vh; }
+/* between runs: the team stands on top of what matters, the task box before a run and the result after it */
+#room { position: absolute; inset: -80px 0 -120px; pointer-events: none; overflow: hidden; transition: opacity .6s; } #room::before, #room::after { content: ""; position: absolute; width: min(78vh, 60vw); aspect-ratio: 1; border-radius: 50%; }
+#room::before { left: -14%; bottom: -16%; background: color-mix(in oklab, var(--blue) 24%, var(--floor)); } #room::after { right: -12%; top: -12%; background: color-mix(in oklab, var(--red) 22%, var(--floor)); }
+#ledge { position: absolute; left: 50%; top: var(--ledge); width: var(--card); height: 52px; transform: translateX(-50%); border-radius: 26px 26px 0 0; background: var(--ink); transition: opacity .4s; } .scene :is(#room, #ledge) { opacity: 0; }
+.agent.perched { width: var(--crew); transform: translate(-50%, calc(var(--crew) * -1.075)); z-index: 4; } .agent.perched b { color: #fff; margin-top: 5px; } .agent.perched small { color: #b9d3d8; margin: 0 -14px; } .perched:hover svg { transform: translateY(-7px) !important; }
+#welcome, #stage:not(.scene) #talk { position: absolute; z-index: 3; left: 50%; top: calc(var(--ledge) + 51px); width: var(--card); max-height: calc(100% - var(--ledge) - 51px); overflow: auto; transform: translateX(-50%); border-radius: 0 0 26px 26px; background: var(--paper); box-shadow: 0 8px 0 #14242b1f; }
+#stage:not(.scene) #head { display: none; } #stage:not(.scene) #bubble { border-radius: 0; } #stage:not(.scene) #say { padding: 26px 30px 28px; } #stage:not(.scene) #text { max-height: none; } #stage:not(.scene) #doing { font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.12; }
+#welcome { padding: 24px 30px 26px; } #welcome h2 { margin: 0 0 16px; font-size: 30px; font-weight: 800; letter-spacing: -.035em; line-height: 1.1; }
+#kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding: 0; border: 0; }
+#kinds label { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 0 14px; align-items: center; padding: 14px 16px; border-radius: 18px; background: #e8eff0; cursor: pointer; transition: background .2s; } #kinds label:hover { background: #dfe9ea; }
+#kinds input, #projects input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; } #kinds svg { width: 52px; grid-row: 1 / 3; } #kinds b { align-self: end; font-size: 17px; letter-spacing: -.01em; } #kinds small { align-self: start; font-size: 13px; line-height: 1.35; color: var(--soft); }
+#kinds label:has(:checked) { background: color-mix(in oklab, var(--k) 15%, var(--paper)); box-shadow: inset 0 0 0 3px var(--k); } #kinds label:has(:focus-visible), #projects label:has(:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
+#projects { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 14px 0 0; padding: 0; border: 0; font-size: 14px; } #projects > span { margin-right: 5px; font-weight: 700; } #projects label { position: relative; padding: 6px 13px; border-radius: 99px; background: #e8eff0; font-weight: 600; cursor: pointer; } #projects small { margin-left: 6px; font-weight: 500; color: var(--soft); }
+#projects label:has(:checked) { background: var(--ink); color: var(--paper); } #projects label:has(:checked) small { color: #b9d3d8; } #projects button { padding: 6px 13px; background: #dfe9ea; }
 /* a disc of the agent's own colour behind each of the two in the scene; it swells for whoever has the floor */
 .disc { position: absolute; width: min(62vh, 42vw); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%) scale(0); opacity: 0;
   background: color-mix(in oklab, var(--c, var(--table)) 30%, var(--floor)); transition: transform .9s cubic-bezier(.3, 0, .1, 1), opacity .6s, background .6s, left .9s, top .9s; }
@@ -198,7 +198,6 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 .page figcaption { margin-top: 6px; font-size: 14px; font-weight: 600; line-height: 1.3; } .page figcaption a { display: block; font-size: 11.5px; font-weight: 500; color: var(--soft); text-decoration: none; overflow-wrap: anywhere; } .page figcaption a:hover { text-decoration: underline; }
 .where { margin: 0 0 24px; } .map { position: relative; aspect-ratio: 3 / 2; border-radius: 14px; overflow: hidden; background: #dae6e8; } .map img { position: absolute; width: 33.4%; } .map b, .pins b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--red); color: #fff; font-size: 13px; line-height: 1; }
 .map b { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 3px #fff, 0 3px 8px #14242b66; } .pins { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0 !important; padding: 0 !important; } .page .pins li { display: flex !important; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; } .pins b { width: 21px; height: 21px; font-size: 11.5px; }
-#strip { display: flex; gap: 8px; margin: 2px 0 0; } #strip img { flex: 1; min-width: 0; height: 88px; object-fit: cover; border-radius: 10px; }
 /* the PDF: the same report on paper */
 .printing { display: block; height: auto; overflow: visible; background: #fff; font-size: 11pt; } .printing > :not(#paper) { display: none !important; }
 #paper { overflow: visible; padding: 0; font-size: 11pt; line-height: 1.5; } #paper > .md { max-width: none; } #paper :is(h3, .lead) { break-after: avoid; } #paper :is(tr, blockquote, .pins) { break-inside: avoid; } #paper .checked { break-before: page; } #paper .map { width: 80%; }
@@ -268,11 +267,14 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 .add { color: #0b6446; background: #15795a1c; } .del { color: #a8230f; background: #e5432d1c; } .meta { color: var(--soft); }
 
 /* bottom bar */
-footer { padding: 0 24px 20px; } main > footer { position: relative; z-index: 6; }
-#form { display: flex; gap: 10px; align-items: center; background: var(--paper); border-radius: 28px; padding: 10px; }
-#form select { border: 0; border-radius: 99px; padding: 10px 14px; background: var(--floor); max-width: 210px; }
-#form textarea { flex: 1; min-width: 0; border: 0; resize: none; background: none; padding: 9px 8px; height: 42px; max-height: 130px; field-sizing: content; }
-#form textarea::placeholder { color: var(--soft); }
+footer { padding: 0 24px 20px; } main > footer, main > header { position: relative; z-index: 6; }
+#ask { margin-top: 14px; padding: 6px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 2px #14242b40; } #ask:focus-within { box-shadow: inset 0 0 0 3px var(--blue); }
+#task { display: block; width: 100%; min-height: 76px; max-height: 24vh; padding: 10px 12px; border: 0; outline: 0; resize: none; background: none; field-sizing: content; font-size: 16px; } #task::placeholder { color: var(--soft); }
+#send { display: flex; align-items: flex-end; gap: 10px; } #starts { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 2px 6px; } #starts button { padding: 5px 12px; font-size: 13px; font-weight: 500; background: #e8eff0; } #start { white-space: nowrap; }
+/* the result */
+.result { display: grid; gap: 6px 26px; } .result.shown { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; } .cover { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cover img { width: 100%; height: 92px; object-fit: cover; border-radius: 12px; } .cover img:first-child { grid-column: 1 / -1; height: 176px; border-radius: 18px; } .cover img:nth-child(2):last-child { display: none; }
+.result h2 { margin: 12px 0 0; font-size: 28px; font-weight: 800; line-height: 1.12; letter-spacing: -.03em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; } .result .how { display: inline-block; padding: 5px 13px; border-radius: 99px; font-size: 13.5px; font-weight: 700; background: #15795a24; color: #0b6446; } .result .how.no { background: #e5432d1f; color: #8f1b09; }
+.result dl { display: flex; gap: 22px; margin: 16px 0 18px; } .result dt { font-size: 25px; font-weight: 800; letter-spacing: -.03em; line-height: 1; } .result dd { margin: 4px 0 0; font-size: 12.5px; line-height: 1.25; color: var(--soft); }
 #bar { display: flex; gap: 10px; align-items: center; }
 #status { margin: 0 auto 0 0; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #error { margin: 0 8px 8px; font-weight: 600; color: #8f1b09; }
@@ -314,7 +316,7 @@ aside h2 { margin: 24px 20px 10px; font-size: 18px; }
   #steps { order: 3; width: 100%; margin: 0; justify-content: space-between; } #steps li { width: auto; flex: 1; font-size: 11px; } #steps li i { width: 30px; height: 30px; } #steps li::before { top: 13px; }
   #reader header { padding: 10px 12px 10px 18px; } .page { padding: 18px 18px 32px; }
   #stage { --size: clamp(48px, 13vw, 80px); } .agent b { font-size: 11px; } .back b { font-size: 9.5px; } .agent small { display: none; } #prop { scale: .7; }
-  #stage:not(.scene) #talk { width: 94%; } .agent.seated.far b, .agent.seated.you b { padding: 1px 4px; font-size: 9.5px; } .agent.seated b { font-size: 9.5px; } #mine { order: 1; }
+  #mine { order: 1; } #ledge { height: 27px; border-radius: 18px 18px 0 0; } #welcome, #stage:not(.scene) #talk { top: calc(var(--ledge) + 26px); max-height: calc(100% - var(--ledge) - 26px); border-radius: 0 0 18px 18px; } #welcome { padding: 16px; } #welcome h2 { font-size: 23px; margin-bottom: 12px; } #kinds { gap: 8px; } #kinds label { grid-template-columns: 1fr; padding: 11px; align-content: start; } #kinds svg { width: 38px; grid-row: auto; } #kinds b { font-size: 15px; margin-top: 4px; } #kinds small { font-size: 12px; } .agent.perched b { font-size: 8.8px; letter-spacing: -.02em; margin-top: 3px; } #stage:not(.scene) #say { padding: 16px; } .result.shown { grid-template-columns: 1fr; } .result h2 { font-size: 21px; } .cover img:first-child { height: 130px; } .cover img:not(:first-child) { display: none; } .result dl { margin: 10px 0 12px; }
   #talk { width: 66%; } .scene #talk, .deciding #talk { width: 92%; top: 46%; z-index: 5; } #text { max-height: 24vh; }
   #agent { height: 94dvh; } #agent[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } #self { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 0 14px; padding: 16px 84px 14px 18px; } #self::before { left: 50px; top: 50%; width: 150px; }
   #portrait { width: 74px; margin: 0; grid-row: 1 / 4; } #self h2 { font-size: 22px; } #hello { font-size: 13px; margin-top: 3px !important; } #self footer { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; margin-top: 5px; } #self footer span { display: none; } #self footer b { font-size: 13px; } #self footer button { margin: 0; padding: 3px 11px; font-size: 13px; }
@@ -323,7 +325,7 @@ aside h2 { margin: 24px 20px 10px; font-size: 18px; }
   #panel header { padding: 14px 14px 8px 18px; } #panel header .soft { display: none; } #panel [data-close] { position: absolute; right: 14px; top: 12px; background: var(--paper); } #panel > section { padding: 4px 18px 20px; } #refused { margin: 0 18px 8px; }
   .stage { grid-template-columns: minmax(0, 1fr); } .stage .by { justify-self: start; margin-left: 56px; padding: 0; } .stage .by::before, .stage .by::after { display: none; } .note-line { grid-column: 1; } .link { grid-template-columns: minmax(0, 1fr); }
   #setup { padding: 6px 12px; font-size: 13px; margin-left: auto; } #setup + #fold { margin-left: 0 !important; }
-  footer { padding: 0 12px 12px; } #form { flex-wrap: wrap; } #form textarea { flex-basis: 100%; order: -1; } #bar { flex-wrap: wrap; } #status { flex-basis: 100%; }
+  footer { padding: 0 12px 12px; } #bar { flex-wrap: wrap; } #status { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation: none !important; transition: none !important; } #busy i { transform: none !important; } #busy.check i::before { transform: none; }
@@ -334,13 +336,22 @@ aside h2 { margin: 24px 20px 10px; font-size: 18px; }
 <main>
   <header><h1><a id="home" href="./"><span id="mark" aria-hidden="true"></span><span><b id="name"></b><small id="motto">They argue. You decide.</small></span></a></h1><ol id="steps" aria-label="Progress of this run" hidden></ol><button id="setup">Settings</button><button id="fold" aria-controls="side"></button></header>
   <section id="stage" aria-label="The team at work">
-    <div id="room"></div><div id="leg"></div>
-    <div id="table" aria-hidden="true"><svg viewBox="0 0 600 150"><g fill="#14242b1f"><path d="M44 62l96-14 34 38-104 16zM430 50l92 10-28 40-100-14z"/></g><g fill="#fbfcfa"><path d="M42 57l96-14 34 38-104 16zM430 45l92 10-28 40-100-14z"/></g>
-      <g stroke="#a3c3ca" stroke-width="4" stroke-linecap="round"><path d="M66 62l62-9M76 71l64-10M86 80l44-6M446 58l56 6M440 67l56 7M434 76l36 5"/></g><path d="M196 96l62-26" stroke="#f3b61f" stroke-width="7" stroke-linecap="round"/><path d="M258 70l9-4" stroke="#14242b" stroke-width="6" stroke-linecap="round"/>
-      <g><ellipse cx="344" cy="74" rx="27" ry="8" fill="#14242b1f"/><path d="M322 40h40v24q0 10-20 10t-20-10z" fill="#e5432d"/><path d="M362 46q16 0 14 10t-16 8" fill="none" stroke="#e5432d" stroke-width="5"/><ellipse cx="342" cy="40" rx="20" ry="7" fill="#fbfcfa"/><ellipse cx="342" cy="41" rx="15" ry="4.500" fill="#6b4226"/></g></svg></div><div class="disc" id="disc0"></div><div class="disc" id="disc1"></div>
+    <div id="room"></div><div id="ledge"></div><div class="disc" id="disc0"></div><div class="disc" id="disc1"></div>
     <svg id="tail" aria-hidden="true"><polygon class="old" points=""/><polygon points=""/></svg>
     <div id="prop" aria-hidden="true" hidden><span id="kind"></span><span id="stamp" hidden></span></div>
     <div id="burst" aria-hidden="true"></div>
+    <div id="welcome">
+      <h2>What shall we work on?</h2>
+      <form id="form">
+        <fieldset id="kinds" aria-label="Kind of task">
+          <label style="--k:var(--teal)"><input type="radio" name="kind" value="research" checked><svg viewBox="0 0 52 52" aria-hidden="true"><path d="M10 6h24l9 9v31H10z" fill="#fff" stroke="#14242b" stroke-width="3" stroke-linejoin="round"/><path d="M17 18h13M17 25h18M17 32h8" stroke="#a3c3ca" stroke-width="3.500" stroke-linecap="round"/><circle cx="33" cy="33" r="9" fill="#bfe5ec" stroke="#0d8ca3" stroke-width="4"/><path d="M40 40l8 8" stroke="#0d8ca3" stroke-width="5" stroke-linecap="round"/></svg><b>Research something</b><small>A trip, a comparison, a question. You get a report with sources, photos and a PDF.</small></label>
+          <label style="--k:var(--blue)"><input type="radio" name="kind" value="code"><svg viewBox="0 0 52 52" aria-hidden="true"><rect x="4" y="8" width="44" height="36" rx="7" fill="#1d2b4f"/><path d="M18 19l-7 7 7 7M34 19l7 7-7 7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M29 17l-6 18" stroke="#f3b61f" stroke-width="4" stroke-linecap="round"/></svg><b>Change my code</b><small>A feature or a fix in one of your projects. You get tested code on a new branch.</small></label>
+        </fieldset>
+        <fieldset id="projects" aria-label="Project" hidden></fieldset>
+        <div id="ask"><textarea id="task" aria-label="Task" required minlength="3" maxlength="8000"></textarea>
+          <div id="send"><div id="starts" aria-label="Ideas to start from"></div><button class="go" id="start">Start the team</button></div></div>
+      </form>
+    </div>
     <div id="talk">
       <div id="before" hidden><b></b><span></span></div>
       <div id="bubble">
@@ -351,7 +362,6 @@ aside h2 { margin: 24px 20px 10px; font-size: 18px; }
         <p id="now" hidden></p>
         <ul id="trail" aria-label="Steps so far" hidden></ul>
         <div id="text" tabindex="0"></div>
-        <div id="strip" aria-hidden="true" hidden></div>
         <button id="read" hidden></button>
         <div id="choice" hidden><button class="go" id="yes">Approve</button><button id="no">Reject and stop</button></div>
         </div>
@@ -362,11 +372,6 @@ aside h2 { margin: 24px 20px 10px; font-size: 18px; }
   <footer>
     <p id="told" hidden><span></span><button type="button">Clear all instructions</button></p>
     <p id="error" role="alert" hidden></p>
-    <form id="form">
-      <select id="repo" aria-label="What to work on"></select>
-      <textarea id="task" aria-label="Task" placeholder="Describe one small, exact task" required minlength="3" maxlength="8000"></textarea>
-      <button class="go" id="start">Start the team</button>
-    </form>
     <div id="bar" hidden>
       <p id="status" role="status"></p>
       <button id="mine">Your task</button>
@@ -522,19 +527,15 @@ function place(id, x, y, size = 1) {
   el.style.left = x + "%"; el.style.top = y + "%";
   if (moved) { el.classList.add("walking"); clearTimeout(a.walk); a.walk = setTimeout(() => el.classList.remove("walking"), 900); }
 }
-/* Around the far side of the table; the two at the ends sit beside it and you sit in front. */
+/* Side by side on top of the card. You are not in the row: the card is yours. */
 function sitDown() {
-  const row = Object.keys(CAST).filter(id => id !== "human" && !CAST[id].el.hidden), box = $("stage").getBoundingClientRect();
-  row.forEach((id, i) => {
-    const x = 7 + i * 86 / (row.length - 1), off = (x - 50) / 38, end = i === 0 || i === row.length - 1, el = CAST[id].el;
-    const up = end ? 0 : Math.sqrt(1 - off * off);
-    el.classList.add("seated"); el.classList.toggle("far", !end);
-    if (!end) el.style.setProperty("--tilt", `calc(var(--size) * ${(off / up * 15 * box.height / (38 * box.width) * .9).toFixed(3)})`);
-    place(id, x, end ? 79 : 76 - 15 * up);
-  });
-  CAST.human.el.classList.add("seated", "you"); place("human", 50, 92);
+  const row = Object.keys(CAST).filter(id => id !== "human" && !CAST[id].el.hidden), box = $("stage").getBoundingClientRect(), css = $("stage").style;
+  const card = Math.min(900, box.width * .94), crew = Math.min(118, innerHeight * .135, card / row.length * .86), ledge = Math.max(crew * 1.12 + 6, box.height * .2);
+  css.setProperty("--card", `${card}px`); css.setProperty("--crew", `${crew}px`); css.setProperty("--ledge", `${ledge}px`);
+  row.forEach((id, i) => { CAST[id].el.classList.add("perched"); place(id, ((box.width - card) / 2 + card * (.02 + .96 * (i + .5) / row.length)) / box.width * 100, ledge / box.height * 100); });
+  CAST.human.el.hidden = true; place("human", 50, 90);
 }
-addEventListener("resize", () => { if (!pair) sitDown(); });
+new ResizeObserver(() => { if (!pair) sitDown(); }).observe($("stage"));  // also when the bar below grows
 
 /* A scene: two agents step forward and face each other, a third may stand between them, everyone else watches. */
 const SCENE = { planner: ["planner", "challenger"], challenger: ["planner", "challenger"], librarian: ["planner", "librarian"], tester: ["tester", "checker"],
@@ -543,7 +544,7 @@ const narrow = matchMedia("(max-width: 900px)");
 let pair = null;
 const spot = side => narrow.matches ? [side ? 80 : 20, 87] : [side ? 87 : 13, 57];
 function setScene(left, right, middle) {
-  pair = [left, right, middle]; for (const id in CAST) CAST[id].el.classList.remove("seated", "far", "you");
+  pair = [left, right, middle]; for (const id in CAST) CAST[id].el.classList.remove("perched"); CAST.human.el.hidden = false;
   $("stage").classList.add("scene");
   pair.slice(0, 2).forEach((id, side) => {
     const [x, y] = spot(side);
@@ -711,7 +712,7 @@ function speak(id, text, { title, working = false } = {}) {
     $("before").hidden = !said; earlier = speaker;
     $("before").classList.toggle("right", pair?.[1] === earlier);
   }
-  speaker = id; hasFloor(id); $("wide").hidden = $("read").hidden = $("strip").hidden = true; busy();
+  speaker = id; hasFloor(id); $("wide").hidden = $("read").hidden = true; busy();
   const a = id !== "human" && CAST[id];
   $("bubble").style.setProperty("--c", a ? a.color : "var(--ink)"); $("bubble").style.setProperty("--on", a ? a.face : "#fff");
   $("who").textContent = title || CAST[id]?.name || "Team";
@@ -1023,7 +1024,7 @@ $("save").onclick = async () => {
     const r = await fetch(`/api/runs/${id}/report.pdf`);
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "The PDF could not be made.");
     const link = make("a"); link.href = URL.createObjectURL(await r.blob());
-    link.download = `${($("doing").textContent || "Report").replace(/[^\p{L}\p{N} ,.-]+/gu, " ").trim().slice(0, 80)}.pdf`; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    link.download = `${(reportTitle || "Report").replace(/[^\p{L}\p{N} ,.-]+/gu, " ").trim().slice(0, 80)}.pdf`; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   } catch (e) { fail(e.message); }
   b.disabled = false; b.textContent = "Download PDF";
 };
@@ -1099,17 +1100,26 @@ function settle(s) {
     $("status").textContent = done ? "Done" : "Stopped";
     speaker = null;
     if (done && s.report) { speak(null, "", { title: "Your report is ready" }); showReport(s.report, s.result); $("save").hidden = false; }
-    else speak(null, done ? s.result.replace("done: branch", "Done. The change is on branch") : s.result[0].toUpperCase() + s.result.slice(1));
+    else {
+      speak(null, done ? s.result.replace("done: branch ", "It passed its tests and is on the branch **") + "**. Your own files and your current branch are unchanged." : s.result[0].toUpperCase() + s.result.slice(1));
+      $("doing").textContent = done ? "Your change is ready" : "This run ended without a result"; $("doing").hidden = false;
+    }
   }
 }
+let reportTitle = "";
 function showReport(report, result) {
-  const body = report.split(/^## How this was checked/m)[0], title = body.match(/^# (.+)$/m)?.[1] || past.find(e => e.event === "task")?.detail.split(/[\n.]/)[0];
-  $("doing").textContent = title ? title.replace(/\*\*|`/g, "") : "Here is what we found"; $("doing").hidden = false;
-  $("now").textContent = /not all checks/.test(result) ? "Not all checks passed. Read what is still wrong before you rely on it." : "All checks passed."; $("now").hidden = false;
-  showGist(body.replace(/^>.*$/gm, ""), "Read the report", "Your report");
-  $("read").onclick = () => { full = report; readSources(report); openReader("Your report"); };
-  $("text").querySelector(".rest")?.remove(); if (visuals.pictures.length) $("text").replaceChildren();  // the photos take that place
-  $("strip").replaceChildren(...visuals.pictures.slice(0, 4).map(p => { const img = make("img"); img.src = `/api/runs/${run}/pictures/${p.file}`; img.alt = ""; return img; })); $("strip").hidden = !visuals.pictures.length;
+  const body = report.split(/^## How this was checked/m)[0], good = !/not all checks/.test(result), shots = visuals.pictures.slice(0, 3);
+  reportTitle = (body.match(/^# (.+)$/m)?.[1] || past.find(e => e.event === "task")?.detail.split(/[\n.]/)[0] || "Your report").replace(/\*\*|`/g, "");
+  const box = make("div", `result${shots.length ? " shown" : ""}`), words = make("div"), facts = make("dl"), read = make("button", "go", "Read the report"), cover = make("div", "cover");
+  words.append(make("span", `how${good ? "" : " no"}`, good ? "✓ All checks passed" : "Not all checks passed, read why first"), make("h2", "", reportTitle), facts, read);
+  for (const [line, name] of [["Backed by a quote on a saved page", "facts from a source"], ["Calculated by code", "sums done by code"], ["Lines with an estimate or something not verified", "estimates"]]) {
+    const n = report.match(new RegExp(`^- ${line}: (\\d+)`, "m"))?.[1]; if (n == null) continue;
+    const pair = make("div"); pair.append(make("dt", "", n), make("dd", "", name)); facts.append(pair);
+  }
+  cover.append(...shots.map(p => { const img = make("img"); img.src = `/api/runs/${run}/pictures/${p.file}`; img.alt = p.name; return img; }));
+  if (shots.length) box.append(cover); box.append(words);
+  clearInterval(reveal); $("text").className = ""; $("text").replaceChildren(box); $("doing").hidden = $("now").hidden = $("read").hidden = true;
+  read.onclick = () => { full = report; readSources(report); openReader("Your report"); };
 }
 function diffLines(text) {
   return text.split("\n").map(line => make("div", /^(diff|index|@@|\+\+\+|---|new file)/.test(line) ? "meta" : line[0] === "+" ? "add" : line[0] === "-" ? "del" : "", line || " "));
@@ -1153,7 +1163,7 @@ addEventListener("pointerdown", e => { if (!$("runs").contains(e.target)) $("run
 function open(id) {
   home(); setKind("code");  // the run says so itself if it is not code; the task box must not decide
   run = id; history.replaceState(null, "", "#" + id);
-  $("form").hidden = true; $("bar").hidden = false; $("status").textContent = "Opening";
+  $("welcome").hidden = true; $("talk").hidden = false; $("bar").hidden = false; $("status").textContent = "Opening";
   clearLog(); showRuns(); $("steps").hidden = false; loadNotes();
   CAST.human.label.textContent = "See your task"; CAST.human.el.classList.add("asks");
   focus = null; speaker = null; $("doing").hidden = true; $("who").textContent = "Team"; $("text").textContent = "Getting started";
@@ -1172,14 +1182,14 @@ function open(id) {
 function home() {
   source?.close(); source = null; clearQueue(); clearInterval(reveal); fail();
   turns = {}; job = ""; live = null; earlier = null; card(); leaveScene();
-  $("save").hidden = true; setKind($("repo").value ? "code" : "research");
+  $("save").hidden = true; changeKind();
   run = null; state = null; past = []; active = null; speaker = null; focus = null;
   history.replaceState(null, "", location.pathname);
-  $("stage").classList.remove("deciding"); $("choice").hidden = $("before").hidden = $("bar").hidden = $("resume").hidden = $("stop").hidden = true; $("form").hidden = false;
+  $("stage").classList.remove("deciding"); $("choice").hidden = $("before").hidden = $("bar").hidden = $("resume").hidden = $("stop").hidden = true; $("welcome").hidden = false; $("talk").hidden = true;
   Object.keys(CAST).forEach(id => { mood(id, "", "smile"); CAST[id].el.classList.remove("active"); });
   markSteps(-1); showRuns();
-  busy(); $("read").hidden = $("strip").hidden = true; visuals = { pictures: [], map: null }; CAST.human.el.classList.remove("asks"); CAST.human.label.textContent = "";
-  $("text").className = ""; $("who").textContent = "The team is ready"; $("doing").textContent = "What shall we work on?"; $("doing").hidden = false; $("text").textContent = "Give us a task below, or click one of us to give instructions.";
+  busy(); $("read").hidden = true; visuals = { pictures: [], map: null }; CAST.human.el.classList.remove("asks"); CAST.human.label.textContent = "";
+  $("text").className = "";
   $("steps").hidden = true; $("reader").close(); loadNotes();
   clearLog(make("li", "none", "The conversation shows up here once the team starts."));
 }
@@ -1205,15 +1215,21 @@ $("replay").onclick = () => {
   Object.keys(CAST).forEach(id => { mood(id); CAST[id].el.classList.remove("active"); }); markSteps(-1);
   $("status").textContent = "Replaying"; enqueue([...past, ...(state ? [{ state }] : [])]);
 };
-$("repo").onchange = () => {
-  $("task").placeholder = $("repo").value ? "Describe one small, exact task" : "Ask for anything we can look up, such as a trip or a comparison";
-  setKind($("repo").value ? "code" : "research");
-};
+/* What the start card asks for. The first words of an idea go into the box, the user finishes the sentence. */
+const STARTS = { research: ["Plan a trip to ", "Compare ", "Find out how "], code: ["Add a method that ", "Fix this bug: ", "Security finding: "] };
+const chosen = name => new FormData($("form")).get(name);
+function changeKind() {
+  const k = chosen("kind"); setKind(k); $("projects").hidden = k !== "code";
+  $("task").placeholder = k === "code" ? "One small, exact change. For example: add a method that removes items from the stock" : "For example: plan a 3-day trip to Lisbon for 2 people, at most 600 euros";
+  $("starts").replaceChildren(...STARTS[k].map(text => { const b = make("button", "", `${text.trim().replace(/:$/, "")}…`); b.type = "button"; b.onclick = () => { $("task").value = text; $("task").focus(); }; return b; }));
+}
+$("kinds").onchange = changeKind;
 $("task").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
 $("form").onsubmit = async e => {
-  e.preventDefault(); fail(); $("start").disabled = true;
+  e.preventDefault(); fail(); if (chosen("kind") === "code" && !chosen("project")) return fail("Pick a project first.");
+  $("start").disabled = true;
   try {
-    const { id } = await api("/api/runs", { repo: $("repo").value, task: $("task").value.trim() });
+    const { id } = await api("/api/runs", { repo: chosen("kind") === "code" ? chosen("project") : "", task: $("task").value.trim() });
     $("task").value = ""; open(id);
   } catch (err) { fail(err.message); }
   $("start").disabled = false;
@@ -1404,10 +1420,12 @@ async function openSettings(to) {
 $("setup").onclick = () => openSettings("team");
 for (const box of document.querySelectorAll(".box")) { box.querySelector("[data-close]").onclick = () => box.close(); box.addEventListener("pointerdown", e => { if (e.target === box) box.close(); }); }
 async function loadRepos() {
-  const { folder, repos } = await api("/api/repos"), picked = $("repo").value;
-  $("repo").replaceChildren(new Option("Any task, not code", ""), ...repos.map(r => new Option(`${r.name} (${r.stack})`, r.name)));
-  $("repo").title = `Python and Java repos with a commit in ${folder}`;
-  if (repos.some(r => r.name === picked)) $("repo").value = picked;
+  const { folder, repos } = await api("/api/repos"), before = chosen("project"), box = $("projects"), other = make("button", "", repos.length ? "Other folder" : "Choose a folder");
+  other.type = "button"; other.onclick = () => openSettings("limits");
+  box.replaceChildren(make("span", "", repos.length ? "In which project?" : `No Java or Python project with a commit in ${folder}.`), ...repos.map((r, i) => {
+    const l = make("label"), pick = make("input"); pick.type = "radio"; pick.name = "project"; pick.value = r.name; pick.checked = before ? r.name === before : !i;
+    l.append(pick, r.name, make("small", "", { java: "Java", python: "Python" }[r.stack] || r.stack)); return l;
+  }), other);
 }
 
 (async () => {
@@ -1416,7 +1434,7 @@ async function loadRepos() {
   home(); gaze();
   try {
     await loadRepos();
-    prefs = await api("/api/settings"); models = prefs.models; $("repo").onchange();
+    prefs = await api("/api/settings"); models = prefs.models; changeKind();
     await loadRuns();
   } catch (e) { fail(e.message); }
   if (wanted) open(wanted);
