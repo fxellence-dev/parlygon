@@ -33,6 +33,14 @@ def test_every_figure_needs_backing(desk):
         assert desk.problems(bad), bad
 
 
+def test_parts_of_a_sum_get_their_own_tag(desk):
+    desk.cite("P1", "day ticket for all trams costs €7.25 per person")
+    told = desk.calculate("40 + 7.25 * 2 + 9.5 * 2 <= 600")
+    assert "7.25 * 2 = 14.5 [C2]" in told and "9.5 * 2 = 19 [C3] No source for 9.5" in told
+    assert not desk.problems("Trams for both: €14.50 [C2]")
+    assert desk.problems("Trams for both: €14.50 [S1]") and desk.problems("Lunch for both: €19 [C3]")
+
+
 def test_guesses_stay_visible(desk):
     assert "No source for 85" in desk.calculate("85 * 3 <= 600")
     assert desk.problems("Hotels fit the budget [C1]")

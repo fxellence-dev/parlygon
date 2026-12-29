@@ -75,7 +75,8 @@ PROMPTS = {
     " enforced by code: 1. A figure from the evidence stands on the same line as its tag, such as [S1], and equals the"
     " figure in the quote. Something is only free if the evidence says so. 2. First make"
     " all calls to calculate, without any other text: one for each sum, total or limit. Only then write the report. Put the tag it returns, such as [C1], on"
-    " the line with the result. 3. Any other figure needs the word 'estimate' on its line. Never write a tag that is not"
+    " the line with the result. It also returns a tag for each part, such as a price for two people: a line that shows"
+    " that part needs that tag. 3. Any other figure needs the word 'estimate' on its line. Never write a tag that is not"
     " in the evidence and was not returned to you. Answer the task first, then give the details, short and concrete. If"
     " the limits cannot be met, say so and offer the closest option. Say what could not be found, and that a price is"
     " from the page's date. Do not list the sources at the end, that is added for you.",
@@ -179,6 +180,19 @@ def evaluate(expression: str) -> float | bool:
         return value(ast.parse(expression.strip(), mode="eval").body)
     except (SyntaxError, ArithmeticError, RecursionError) as e:
         raise ValueError(f"cannot calculate this: {e}") from e
+
+
+def products(expression: str) -> list[str]:
+    """The parts of a longer sum that a report also shows, such as '6 * 2' in '78 + 6 * 2'."""
+    def parts(node, top=False):
+        match node:
+            case ast.BinOp(op=ast.Mult() | ast.Div()):
+                return [] if top else [ast.unparse(node)]
+            case ast.BinOp(left, _, right) | ast.Compare(left, _, [right]):
+                return parts(left) + parts(right)
+        return []
+
+    return parts(ast.parse(expression.strip(), mode="eval").body, top=True)
 
 
 class Desk(Gateway):
@@ -295,8 +309,11 @@ class Desk(Gateway):
         return f"[S{self.found['quotes'].index(entry) + 1}]"
 
     def calculate(self, expression: str) -> str:
-        """Work out a sum such as '3 * 85 + 40' or test a limit such as '295 <= 500'. Returns the result and a tag."""
+        """Work out a sum such as '3 * 85 + 40' or test a limit such as '295 <= 500'. Returns the result and a tag, also for each part."""
         expression = re.sub(r"(?<=\d),(?=\d{3})|[£$€]", "", expression)[:300]
+        return "\n".join(self._sum(e) for e in [expression, *products(expression)])
+
+    def _sum(self, expression: str) -> str:
         result = evaluate(expression)
         shown = str(result).lower() if isinstance(result, bool) else f"{result:.2f}".rstrip("0").rstrip(".")
         known = numbers(self.task) | {100.0}
