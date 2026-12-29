@@ -265,6 +265,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 footer { padding: 0 24px 20px; } main > footer, main > header { position: relative; z-index: 6; }
 #ask { margin-top: 14px; padding: 6px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 2px #14242b40; } #ask:focus-within { box-shadow: inset 0 0 0 3px var(--blue); }
 #task { display: block; width: 100%; min-height: 76px; max-height: 24vh; padding: 10px 12px; border: 0; outline: 0; resize: none; background: none; field-sizing: content; font-size: 16px; } #task::placeholder { color: var(--soft); }
+#noweb { margin: 10px 0 0; padding: 9px 14px; border-radius: 14px; background: #ffeea3; font-size: 13.5px; line-height: 1.4; } #noweb[hidden] { display: none; } #noweb button { padding: 2px 10px; font-size: 13px; background: #fff; }
 #send { display: flex; align-items: flex-end; gap: 10px; } #starts { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 2px 6px; } #starts button { padding: 5px 12px; font-size: 13px; font-weight: 500; background: #e8eff0; } #start { white-space: nowrap; }
 /* the result */
 .result { display: grid; gap: 6px 26px; } .result.shown { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; } .cover { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cover img { width: 100%; height: 92px; object-fit: cover; border-radius: 12px; } .cover img:first-child { grid-column: 1 / -1; height: 176px; border-radius: 18px; } .cover img:nth-child(2):last-child { display: none; }
@@ -345,6 +346,7 @@ aside h2 { margin: 24px 20px 10px; font-size: 18px; }
         <fieldset id="projects" aria-label="Project" hidden></fieldset>
         <div id="ask"><textarea id="task" aria-label="Task" required minlength="3" maxlength="8000"></textarea>
           <div id="send"><div id="starts" aria-label="Ideas to start from"></div><button class="go" id="start">Start the team</button></div></div>
+        <p id="noweb" hidden>No web search key yet, so the team can only look in Wikipedia and Wikivoyage. It won't find things like shop prices or news. <button type="button">Add a key</button></p>
       </form>
     </div>
     <div id="talk">
@@ -1261,9 +1263,10 @@ const chosen = name => new FormData($("form")).get(name);
 function changeKind() {
   const k = chosen("kind"); setKind(k); $("projects").hidden = k !== "code";
   $("task").placeholder = k === "code" ? "One small, exact change. For example: add a method that removes items from the stock" : "For example: plan a 3-day trip to Lisbon for 2 people, at most 600 euros";
+  $("noweb").hidden = k === "code" || !prefs || !!prefs.keys.tavily;
   $("starts").replaceChildren(...STARTS[k].map(text => { const b = make("button", "", `${text.trim().replace(/:$/, "")}…`); b.type = "button"; b.onclick = () => { $("task").value = text; $("task").focus(); }; return b; }));
 }
-$("kinds").onchange = changeKind;
+$("kinds").onchange = changeKind; $("noweb").querySelector("button").onclick = () => openSettings("links");
 $("task").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
 $("form").onsubmit = async e => {
   e.preventDefault(); fail(); if (chosen("kind") === "code" && !chosen("project")) return fail("Pick a project first.");
@@ -1449,7 +1452,7 @@ function refuse(text) { $("refused").textContent = text || ""; $("refused").hidd
 let savedTimer = 0;
 async function save(body, check) {
   refuse();
-  try { prefs = await api("/api/settings", body); models = prefs.models; if (!run) setKind(kind); if (check) providers = []; const seat = document.activeElement?.dataset.seat; showSettings(); if (seat) $("pane").querySelector(`[data-seat=${seat}]`)?.focus();
+  try { prefs = await api("/api/settings", body); models = prefs.models; if (!run) changeKind(); if (check) providers = []; const seat = document.activeElement?.dataset.seat; showSettings(); if (seat) $("pane").querySelector(`[data-seat=${seat}]`)?.focus();
     $("saved").textContent = "Saved"; $("saved").classList.add("on"); clearTimeout(savedTimer); savedTimer = setTimeout(() => $("saved").classList.remove("on"), 1800); if (check) await findModels(); return true; }
   catch (e) { refuse(e.message); if (tab === "team") showSettings(); }
 }

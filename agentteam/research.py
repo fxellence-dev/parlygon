@@ -4,6 +4,7 @@ The report may only state a figure that code can trace to a quote on a saved pag
 """
 
 import ast
+import calendar
 import html
 import json
 import operator
@@ -35,7 +36,13 @@ LINK = re.compile(r"!?\[([^\[\]]*)\]\([^()\s]*(?:\s\"[^\"]*\")?\)")  # Markdown:
 URL = re.compile(r"https?://[^\s)\]>|]+")
 FREE = re.compile(r"\(free\b|\bfree (?:entry|entrance|admission|access|views?)\b|\bfor free\b|\bfree of charge\b", re.IGNORECASE)
 OPEN_LABEL = re.compile(r"\bestimated?\b|\bnot verified\b", re.IGNORECASE)
+MONEY_BEFORE = re.compile(r"[£$€]\s?$")
+MONEY_AFTER = re.compile(r"\s?(?:[£$€%]|euros?\b|pounds?\b|dollars?\b|percent\b|EUR|GBP|USD)")
+PRICE = re.compile(r"[£$€]\s?(\d+(?:\.\d+)?)|(\d+\.\d+)")  # inside a sum
+DAY, MONTH = (f"({'|'.join(names[-n:])})[a-z]*" for names, n in ((calendar.day_abbr, 7), (calendar.month_abbr, 12)))
+DATED = re.compile(rf"\b{DAY},?\s+(?:(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?{MONTH}|{MONTH}\s+(\d{{1,2}})(?:st|nd|rd|th)?),?\s+(20\d\d)\b", re.IGNORECASE)
 PAUSE = 1.0  # seconds
+BUSY = (3, 8)  # seconds to wait when a wiki's search is overloaded, which passes quickly
 MAX_BYTES = 12_000_000
 POLITE = threading.Lock()
 WIKIS = ("en.wikivoyage.org", "en.wikipedia.org")
@@ -131,10 +138,14 @@ def fetch(url: str, body: dict | None = None, raw: bool = False, **headers):
 
 
 def wiki(host: str, **query) -> dict:
-    reply = fetch(f"https://{host}/w/api.php?" + urllib.parse.urlencode({"action": "query", "format": "json", **query}))
-    if "query" not in reply:
-        raise ValueError(f"{host} could not answer")
-    return reply["query"]
+    for wait in (*BUSY, None):
+        reply = fetch(f"https://{host}/w/api.php?" + urllib.parse.urlencode({"action": "query", "format": "json", **query}))
+        if "query" in reply:
+            return reply["query"]
+        error = reply.get("error", {})
+        if "too-busy" not in error.get("code", "") or wait is None:
+            raise ValueError(f"{host} could not answer: {error.get('info', 'no reason given')[:150]}")
+        time.sleep(wait)
 
 
 def find_pages(query: str) -> list[dict]:
@@ -144,12 +155,21 @@ def find_pages(query: str) -> list[dict]:
         hits = fetch("https://api.tavily.com/search", body, Authorization=f"Bearer {token}")["results"]
         return [{"title": h["title"], "url": h["url"], "about": h["content"], "text": h.get("raw_content") or h["content"]}
                 for h in hits]  # fmt: skip
-    return [
-        {"title": h["title"], "url": f"https://{host}/wiki/{urllib.parse.quote(h['title'].replace(' ', '_'))}",
-         "about": html.unescape(re.sub(r"<[^>]+>", "", h["snippet"])), "text": None}
-        for host in WIKIS
-        for h in wiki(host, list="search", srsearch=query, srlimit=3)["search"]
-    ]  # fmt: skip
+    pages, failed = [], None
+    for host in WIKIS:
+        try:
+            hits = wiki(host, list="search", srsearch=query, srlimit=3)["search"]
+        except (OSError, ValueError) as e:  # the other one may still answer
+            failed = e
+            continue
+        pages += [
+            {"title": h["title"], "url": f"https://{host}/wiki/{urllib.parse.quote(h['title'].replace(' ', '_'))}",
+             "about": html.unescape(re.sub(r"<[^>]+>", "", h["snippet"])), "text": None}
+            for h in hits
+        ]  # fmt: skip
+    if failed and not pages:
+        raise failed
+    return pages
 
 
 def load_page(url: str) -> str:
@@ -329,21 +349,26 @@ class Desk(Gateway):
         return f"[S{self.found['quotes'].index(entry) + 1}]"
 
     def calculate(self, expression: str) -> str:
-        """Work out a sum such as '3 * 85 + 40' or test a limit such as '295 <= 500'. Returns the result and a tag, also for each part."""
-        expression = re.sub(r"(?<=\d),(?=\d{3})|[£$€]", "", expression)[:300]
-        return "\n".join(self._sum(e) for e in [expression, *products(expression)])
+        """Work out a sum such as '3 * £85 + £40' or test a limit such as '£295 <= £500'. Write each price with its currency sign. Returns the result and a tag, also for each part."""
+        expression = re.sub(r"(?<=\d),(?=\d{3})", "", expression)[:300]
+        prices = {float(a or b) for a, b in PRICE.findall(expression)}
+        expression = re.sub(r"[£$€]", "", expression)
+        return "\n".join(self._sum(e, prices) for e in [expression, *products(expression)])
 
-    def _sum(self, expression: str) -> str:
+    def _sum(self, expression: str, prices: set[float]) -> str:
         result = evaluate(expression)
         shown = str(result).lower() if isinstance(result, bool) else f"{result:.2f}".rstrip("0").rstrip(".")
-        known = numbers(self.task) | {100.0}
+        sourced = {n for n in numbers(self.task) if n > 31}
         for q in self.found["quotes"]:
-            known |= numbers(q["quote"])
+            sourced |= numbers(q["quote"])
         for c in self.found["sums"]:
-            known |= set() if c["guess"] else numbers(c["result"])
-        # shortcut: whole numbers up to 31 count as nights, people or dates, tighten if small prices slip through
-        guess = sorted(n for n in numbers(expression) if n not in known and not (n <= 31 and n.is_integer()))
-        entry = {"expression": expression, "result": shown, "guess": guess}
+            sourced |= set() if c["guess"] or c.get("counts") else numbers(c["result"])
+        used, known = numbers(expression), sourced | numbers(self.task) | {100.0}
+        # shortcut: a made-up price that equals a small number in the task passes, tighten if that shows up in reports
+        count = {n for n in used - known - prices if n <= 31 and n.is_integer()}  # nights, people or dates
+        guess = sorted(used - known - count)
+        # Nothing but counts and small figures of the user: fine as a number of things, but as an amount of money it is made up.
+        entry = {"expression": expression, "result": shown, "guess": guess, "counts": bool(count) and not used & sourced}
         if entry not in self.found["sums"]:
             self.found["sums"].append(entry)
             self._save()
@@ -356,6 +381,7 @@ class Desk(Gateway):
         items = {f"S{n}": q["quote"] for n, q in enumerate(self.found["quotes"], 1)}
         items |= {f"C{n}": f"{c['expression']} = {c['result']}" for n, c in enumerate(self.found["sums"], 1)}
         guesses = {f"C{n}" for n, c in enumerate(self.found["sums"], 1) if c["guess"]}
+        made_up = {f"C{n}": numbers(c["result"]) for n, c in enumerate(self.found["sums"], 1) if c.get("counts")}
         years = range(date.today().year - 1, date.today().year + 3)  # when the trip or the price is, not a fact
         for n, line in enumerate(report.splitlines()):
             tags = used_tags(line)
@@ -363,11 +389,21 @@ class Desk(Gateway):
             found += [f"address not from a search: {u}" for u in URL.findall(line) if u.rstrip(".,") not in urls]
             if tags & guesses and not OPEN_LABEL.search(line):
                 found.append(f"[{', '.join(sorted(tags & guesses))}] uses an unsourced figure, so this line must say 'estimate'")
+            for day, d1, m1, m2, d2, year in DATED.findall(line):
+                try:
+                    real = date(int(year), [m.lower() for m in calendar.month_abbr].index((m1 or m2).lower()), int(d1 or d2))
+                except ValueError:
+                    found.append(f"{d1 or d2} {m1 or m2} {year} does not exist")
+                    continue
+                if f"{real:%a}".lower() != day.lower():
+                    found.append(f"{real:%-d %B %Y} is a {real:%A}, so the day or the date is wrong")
             known = numbers(self.task).union(*(numbers(items[t]) for t in tags & items.keys()))
             text = re.sub(r"^\s*\d+[.)]\s|\b\d{1,2}:\d{2}\b", " ", URL.sub(" ", TAG.sub(" ", line)))
             for m in () if OPEN_LABEL.search(line) else NUMBER.finditer(text):
                 value = float(m[0].replace(",", ""))
-                money = re.search(r"[£$€]\s?$", text[: m.start()]) or re.match(r"\s?(?:[£$€%]|euros?\b|pounds?\b|dollars?\b|percent\b|EUR|GBP|USD)", text[m.end() :])
+                money = MONEY_BEFORE.search(text[: m.start()]) or MONEY_AFTER.match(text[m.end() :])
+                if money and any(value in made_up.get(t, ()) for t in tags) and value not in numbers(self.task):
+                    found.append(f"{m[0]} comes from a price without a source, so this line must say 'estimate'")
                 if value not in known and (money or value > 31 or not value.is_integer()) and (money or value not in years):
                     found.append(f"{m[0]} has no source, sum or 'estimate'")
             if FREE.search(line) and not OPEN_LABEL.search(line) and not any(re.search(r"\bfree\b", items[t], re.IGNORECASE) for t in tags & items.keys()):

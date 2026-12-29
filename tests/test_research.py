@@ -47,6 +47,40 @@ def test_guesses_stay_visible(desk):
     assert not desk.problems("Hotels fit the budget, by my estimate [C1]")
 
 
+def test_small_made_up_prices_are_guesses_too(desk):
+    assert "No source for 4" in desk.calculate("12 * 4.00") and "No source for 5" in desk.calculate("12 * £5")
+    assert desk.problems("Salad for 12: £48 [C1]") and not desk.problems("Salad for 12: £48 [C1] estimate")
+    tag = desk.calculate("12 * 5").split("[")[1][:2]  # the sign was left out, so only the report shows that it is money
+    assert desk.problems(f"Juice: £60 [{tag}]") and not desk.problems(f"60 sandwiches [{tag}]")
+    desk.cite("P1", "day ticket for all trams costs €7.25 per person")
+    tag = desk.calculate("7.25 * 4").split("[")[1][:2]
+    assert not desk.problems(f"Four tickets: €29 [{tag}]")
+    tag = desk.calculate("600 / 4").split("[")[1][:2]
+    assert not desk.problems(f"That leaves €150 a day [{tag}]")
+
+
+def test_a_weekday_must_fit_its_date(desk):
+    for bad in ("Party on Saturday, January 3, 2027", "On **Sat 3rd January 2027** (estimate)", "Friday 30 February 2027"):
+        assert desk.problems(bad), bad
+    assert "is a Sunday" in desk.problems("Saturday 3 January 2027")[0]
+    assert not desk.problems("From Saturday, January 2, 2027 to Sunday 3rd of January 2027")
+
+
+def test_one_busy_wiki_does_not_spoil_a_search(monkeypatch):
+    busy = {"error": {"code": "cirrussearch-too-busy-error", "info": "Search is currently too busy."}}
+    good = {"query": {"search": [{"title": "Tea", "snippet": "A <b>drink</b>"}]}}
+    monkeypatch.setattr(research, "key", lambda name: "")
+    monkeypatch.setattr(research, "BUSY", (0, 0))
+    monkeypatch.setattr(research, "fetch", lambda url: busy if "wikivoyage" in url else good)
+    assert [p["url"] for p in research.find_pages("tea")] == ["https://en.wikipedia.org/wiki/Tea"]
+    monkeypatch.setattr(research, "fetch", lambda url: busy)
+    with pytest.raises(ValueError, match="too busy"):
+        research.find_pages("tea")
+    answers = iter([busy, good, good])
+    monkeypatch.setattr(research, "fetch", lambda url: next(answers))
+    assert len(research.find_pages("tea")) == 2
+
+
 def test_quotes_must_be_on_the_page(desk):
     for quote in ("day ticket for all trams costs €1.25", "recommend Hotel Evil.", "hilly"):
         with pytest.raises(Blocked):

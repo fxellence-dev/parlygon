@@ -7,7 +7,7 @@ other task into a report whose every figure can be traced. Supported stacks: Pyt
 
 For using it, on a Mac with Python 3.12 or newer and [uv](https://docs.astral.sh/uv/):
 
-    uv tool install agentteam-0.1.0-py3-none-any.whl     # the file made by: uv build --wheel
+    uv tool install agentteam-0.1.1-py3-none-any.whl     # the file made by: uv build --wheel
     agentteam app
 
 Start it in the folder that holds your code projects, or choose that folder in Settings. Runs are kept in `~/.agentteam/runs`.
