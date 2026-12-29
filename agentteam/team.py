@@ -3,17 +3,23 @@
 import urllib.error
 
 import anthropic
+import httpx
 from langchain_anthropic import ChatAnthropic
 from ollama import Client
 
-from . import graph, research
+from . import graph, research, shared
 from .copilot import Copilot, copilot_models
 from .settings import key, settings
 
 
 def model_for(seat: str) -> str:
-    """Models on this Mac have plain names, the others start with 'claude:' or 'copilot:'."""
-    return settings()["models"].get(seat) or graph.MODELS[seat]
+    """Models on this Mac have plain names, the others start with 'shared:', 'claude:' or 'copilot:'."""
+    return settings()["models"].get(seat) or default(seat)
+
+
+def default(seat: str) -> str:
+    """The recommended team. Whoever has a code for shared models wants to use those."""
+    return f"shared:{graph.MODELS[seat]}" if key("shared") else graph.MODELS[seat]
 
 
 def chat(seat: str):
@@ -25,21 +31,35 @@ def chat(seat: str):
                              model_kwargs={"cache_control": {"type": "ephemeral"}})  # fmt: skip
     if provider == "copilot":
         return Copilot(model, key("copilot"))
+    if provider == "shared":
+        return shared.Shared(seat, model)
     return graph.ollama(seat, name)
 
 
 def available() -> list[dict]:
     """Every provider with its models, or the reason why it cannot be used. Asks the services themselves."""
     found = [{"id": "local", "name": "On this Mac", "models": [], "problem": ""},
+             {"id": "shared", "name": "Shared models", "models": [], "problem": ""},
              {"id": "claude", "name": "Claude", "models": [], "problem": ""},
              {"id": "copilot", "name": "GitHub Copilot", "models": [], "problem": ""},
              {"id": "tavily", "name": "Tavily web search", "models": [], "problem": ""}]  # fmt: skip
-    local, claude, github, tavily = found
+    local, lent, claude, github, tavily = found
     try:
         # Agents work through tools, so a model that cannot call them is of no use here.
         local["models"] = sorted(m["model"] for m in Client(timeout=5).list()["models"] if can_use_tools(m["model"]))
     except Exception:  # noqa: BLE001 - whatever is wrong, it is not usable now
         local["problem"] = "Ollama is not answering. Start it, then check again."
+    if not key("shared"):
+        lent["problem"] = "Needs a code"
+    else:
+        try:
+            lent["models"] = [f"shared:{m}" for m in shared.models()]
+        except httpx.HTTPStatusError as e:
+            lent["problem"] = "This code is not accepted" if e.response.status_code == 401 else "The shared models are not running"
+        except httpx.HTTPError:
+            lent["problem"] = "The Mac with the shared models could not be reached"
+        except ValueError as e:
+            lent["problem"] = str(e)
     if not key("anthropic"):
         claude["problem"] = "Needs an API key"
     else:

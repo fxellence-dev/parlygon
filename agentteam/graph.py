@@ -117,12 +117,12 @@ class State(TypedDict, total=False):
     status: str  # set only when the run is over
 
 
-def ollama(role: str, model: str = ""):
+def ollama(role: str, model: str = "", **where):
     model = model or MODELS[role]
     short = role in ("critic", "examiner", "vetting")  # a list or a verdict: one went in circles for 9 minutes
     return ChatOllama(
         model=model, temperature=0.2, num_ctx=32768, num_predict=2048 if short else 8192,
-        reasoning=role in ("checker", "challenger", "referee") if model.startswith(("qwen3.5", "gemma4")) else None,
+        reasoning=role in ("checker", "challenger", "referee") if model.startswith(("qwen3.5", "gemma4")) else None, **where,
     )  # fmt: skip
 
 
@@ -218,6 +218,9 @@ def build(saver, runs: Path, llm=ollama, model_for=MODELS.__getitem__):
             try:
                 for chunk in model.stream(messages):  # streaming, so Stop also works in the middle of an answer
                     check_stop(s)
+                    if (place := chunk.additional_kwargs.get("place")) is not None:  # shared models, not our turn yet
+                        show(s, role, "queued" if place else "waiting", began if place else (began := time.time()), str(place or ""))
+                        continue
                     reply = chunk if reply is None else reply + chunk
                     text += chunk.text
                     thought += chunk.additional_kwargs.get("reasoning_content") or ""

@@ -8,7 +8,7 @@ from pathlib import Path
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
-from . import research
+from . import gate, research, shared
 from .graph import Stopped, git
 from .settings import RUNS
 from .team import build
@@ -49,6 +49,21 @@ def ask(request: dict) -> bool:
     return input(f"{request['question']} [y/N] ").strip().lower() == "y"
 
 
+def manage_keys(parser, args) -> int:
+    if args.action == "list":
+        print("\n".join(f"{k['name']}, since {k['made']}" for k in gate.keys().values()) or "Nobody has a key")
+    elif args.action == "remove":
+        if not gate.remove_key(args.name):
+            parser.error(f"{args.name} has no key")
+        print(f"{args.name} can no longer use the models")
+    else:
+        try:
+            print(f"Give this code to {args.name} only. It is not shown again.\n\n{shared.code(args.address, gate.add_key(args.name))}")
+        except ValueError as e:
+            parser.error(str(e))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="agentteam")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -58,7 +73,14 @@ def main() -> int:
     sub.add_parser("research", help="turn any other task into a checked report").add_argument("task")
     sub.add_parser("resume", help="continue a paused or interrupted run").add_argument("run_id")
     sub.add_parser("app", help="open the web app")
+    sub.add_parser("share", help="lend the models on this Mac to people with a key")
+    people = sub.add_parser("keys", help="who may use the models on this Mac")
+    people.add_argument("action", choices=("add", "remove", "list"))
+    people.add_argument("name", nargs="?", default="")
+    people.add_argument("--address", default=f"http://127.0.0.1:{gate.PORT}", help="where they reach this Mac")
     args = parser.parse_args()
+    if args.command == "keys":
+        return manage_keys(parser, args)
 
     RUNS.mkdir(parents=True, exist_ok=True)
     if args.command == "app":
@@ -68,6 +90,12 @@ def main() -> int:
 
         print(f"Open http://127.0.0.1:{PORT}")
         uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning", timeout_graceful_shutdown=2)
+        return 0
+    if args.command == "share":
+        import uvicorn
+
+        print(f"Lending the models on port {gate.PORT}. Stop with Ctrl+C.")
+        uvicorn.run(gate.app, host="127.0.0.1", port=gate.PORT, log_level="warning", timeout_graceful_shutdown=2, limit_concurrency=50)
         return 0
     if args.command == "deliver":
         source = args.repo.resolve()

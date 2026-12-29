@@ -8,7 +8,7 @@ from pathlib import Path
 
 # Outside the project: the sandbox VM can see .runs, and keys must never be near it.
 FILE = Path.home() / ".config" / "agentteam" / "settings.json"
-KEYS = {"tavily": "TAVILY_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "copilot": "COPILOT_GITHUB_TOKEN"}
+KEYS = {"shared": "AGENTTEAM_SHARED", "tavily": "TAVILY_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "copilot": "COPILOT_GITHUB_TOKEN"}
 SOURCE = Path(__file__).resolve().parents[1]
 
 

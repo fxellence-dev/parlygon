@@ -153,7 +153,7 @@ def show_settings():
     """Keys never leave the server, only where they come from."""
     now = settings.settings()
     where = {name: "saved" if now["keys"].get(name) else "terminal" if settings.key(name) else "" for name in settings.KEYS}
-    return {"models": {seat: team.model_for(seat) for seat in graph.MODELS}, "defaults": graph.MODELS, "judged_by": graph.JUDGED_BY,
+    return {"models": {seat: team.model_for(seat) for seat in graph.MODELS}, "defaults": {seat: team.default(seat) for seat in graph.MODELS}, "judged_by": graph.JUDGED_BY,
             "keys": where, "cloud_limit": now["cloud_limit"], "projects": str(projects())}  # fmt: skip
 
 
@@ -169,7 +169,7 @@ def change_settings(body: Changes):
     with settings.changing:
         now = settings.settings()
         for seat, model in body.models.items():
-            if seat not in graph.MODELS or (model and model not in offered | {graph.MODELS[seat]}):
+            if seat not in graph.MODELS or (model and model not in offered | {team.default(seat)}):
                 raise HTTPException(400, "That model is not available. Check the providers again.")
             now["models"][seat] = model
         for name, value in body.keys.items():

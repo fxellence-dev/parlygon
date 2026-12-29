@@ -15,7 +15,7 @@ from . import sandbox
 from .stacks import Stack
 
 SECRET = re.compile(
-    r"AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{40}|sk-[A-Za-z0-9_-]{20,}"
+    r"AKIA[0-9A-Z]{16}|atk_[A-Za-z0-9_-]{40,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{40}|sk-[A-Za-z0-9_-]{20,}"
     r"|xox[abprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
 )
 SECRET_FILES = (".env", ".env.*", "*.pem", "*.key", "*.p12", "*.jks", "id_rsa*", "id_ed25519*", ".npmrc", ".pypirc")

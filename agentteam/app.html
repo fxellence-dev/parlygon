@@ -494,8 +494,8 @@ const RESEARCH = {
   reviewer: { name: "Critic", hello: "I look for reasons not to trust the report, so you hear them before you decide." },
 };
 let kind = "code", models = {};
-const away = model => /^(claude|copilot):/.test(model);
-const nice = model => away(model) ? `${model.slice(model.indexOf(":") + 1)}, ${model.startsWith("copilot") ? "Copilot" : "cloud"}` : model;
+const away = model => /^(shared|claude|copilot):/.test(model);
+const nice = model => away(model) ? `${model.slice(model.indexOf(":") + 1)}, ${model.startsWith("copilot") ? "Copilot" : model.startsWith("shared") ? "shared" : "cloud"}` : model;
 const stepName = i => kind === "research" ? ["Plan", "", "Checklist", "Research", "Review", "Report"][i] : STEPS[i][1];
 function setKind(k) {
   kind = k;
@@ -874,6 +874,12 @@ function renderLive() {
   }
   if (id !== active || rested) return;
   $("clock").textContent = clock;
+  if (live.phase === "queued") {
+    const place = live.text === "1" ? "you're next" : `number ${live.text}`;
+    $("doing").hidden = false; $("doing").textContent = `Your run is in the queue, ${place}`; $("status").textContent = `In the queue, ${place}`;
+    busy("think", "It starts by itself when it's your turn");
+    return;
+  }
   const name = CAST[id].name, base = turnText(id, turns[id] || 1)[0];
   $("doing").hidden = false;
   $("doing").textContent = live.phase === "waiting" && seconds > 20 ? "Waiting for the model. It may be loading, or busy with another run" : base;
@@ -886,7 +892,26 @@ function renderLive() {
   } else if (live.phase === "thinking") busy("think", "Thinking it through");
   else if (live.phase === "waiting" && !$("trail").children.length) busy("think", "Taking it in");
 }
-setInterval(renderLive, 500);
+setInterval(() => { renderLive(); notice(); }, 500);
+
+/* Alerts from the computer itself, for when this page is not in front. */
+let queued = false;
+function ring(title, body) {
+  if (document.hasFocus() || window.Notification?.permission !== "granted") return;
+  const n = new Notification(title, { body, tag: run, renotify: true }); n.onclick = () => { window.focus(); n.close(); };
+}
+function notice(before) {
+  const about = clip((past.find(e => e.event === "task")?.detail || "").split("\n")[0], 90), now = state?.status;
+  if (now === "running" && live) {
+    if (live.phase !== "queued") { if (queued) ring("It's your turn", `The team is working on: ${about}`); queued = false; }
+    else if (!queued && Date.now() / 1000 - live.since > 5) { queued = true; ring("Your run is in the queue", `${live.text === "1" ? "You're next" : `You're number ${live.text}`}. It goes on by itself, you don't have to do anything.`); }
+  }
+  if (before !== "running" || now === "running") return;
+  queued = false;
+  if (now === "waiting") ring("Your answer is needed", `${state.question} ${about}`);
+  else if (now === "finished") ring(state.result.startsWith("done") ? "Your result is ready" : "Your run has ended", about);
+  else ring("Your run stopped partway", "Open it to see why and to continue.");
+}
 
 /* Acts one event out and returns how long to stay on it, in ms. */
 function act(e) {
@@ -1190,13 +1215,13 @@ function open(id) {
     else { queue = [...past]; const s = state; state = null; skip(); state = s; }
   });
   source.addEventListener("events", m => { const rows = JSON.parse(m.data); past.push(...rows); rows.forEach(record); enqueue(rows); });
-  source.addEventListener("live", m => { live = JSON.parse(m.data); renderLive(); });
-  source.addEventListener("state", async m => { state = JSON.parse(m.data); fail(); if (kind === "research" && ["waiting", "finished"].includes(state.status)) { const now = state, got = await loadVisuals(id); if (run !== id || state !== now) return; visuals = got; } loadRuns().catch(e => fail(e.message)); enqueue([{ state }]); });
+  source.addEventListener("live", m => { live = JSON.parse(m.data); renderLive(); notice(); });
+  source.addEventListener("state", async m => { const before = state?.status; state = JSON.parse(m.data); fail(); notice(before); if (kind === "research" && ["waiting", "finished"].includes(state.status)) { const now = state, got = await loadVisuals(id); if (run !== id || state !== now) return; visuals = got; } loadRuns().catch(e => fail(e.message)); enqueue([{ state }]); });
   source.onerror = () => { if (source.readyState === 2) fail("This run could not be opened."); else fail("Connection lost, trying again. Is the server still running?"); };
 }
 function home() {
   source?.close(); source = null; clearQueue(); clearInterval(reveal); fail();
-  turns = {}; job = ""; live = null; earlier = null; card(); leaveScene();
+  turns = {}; job = ""; live = null; queued = false; earlier = null; card(); leaveScene();
   $("save").hidden = true; changeKind();
   run = null; state = null; past = []; active = null; speaker = null; focus = null;
   history.replaceState(null, "", location.pathname);
@@ -1242,7 +1267,7 @@ $("kinds").onchange = changeKind;
 $("task").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
 $("form").onsubmit = async e => {
   e.preventDefault(); fail(); if (chosen("kind") === "code" && !chosen("project")) return fail("Pick a project first.");
-  $("start").disabled = true;
+  $("start").disabled = true; if (window.Notification?.permission === "default") Notification.requestPermission();
   try {
     const { id } = await api("/api/runs", { repo: chosen("kind") === "code" ? chosen("project") : "", task: $("task").value.trim() });
     $("task").value = ""; open(id);
@@ -1328,7 +1353,8 @@ const STAGES = {
   research: [["Plan", "planner", "planner", "writes it", "critic", "challenger", "argues with it"], ["Checklist", "examiner", "tester", "writes it", "vetting", "checker", "goes over it"],
     ["Research", "researcher", "coder", "looks things up", "reviewer", "reviewer", "argues the opposite"], ["Report", "writer", "coder", "writes it", "grading", "checker", "checks it"]],
 };
-const KEYS = [["claude", "anthropic", "Claude", "An API key from the Claude Console. It is billed per use, apart from a Claude subscription.", "https://platform.claude.com/"],
+const KEYS = [["shared", "shared", "Shared models", "The models on someone else's Mac, with the code they gave you. Your task and the files the agents read go to that Mac."],
+  ["claude", "anthropic", "Claude", "An API key from the Claude Console. It is billed per use, apart from a Claude subscription.", "https://platform.claude.com/"],
   ["copilot", "copilot", "GitHub Copilot", "A fine-grained GitHub token with the Copilot Requests permission. It uses your Copilot plan.", "https://github.com/settings/personal-access-tokens/new"],
   ["tavily", "tavily", "Tavily web search", "Lets the Reporter search the whole web for research tasks.", "https://app.tavily.com/"]];
 const family = model => model.slice(away(model) ? model.indexOf(":") + 1 : 0).match(/^[a-z]*/i)[0].toLowerCase();
@@ -1345,9 +1371,9 @@ function choice(name, options, value, pick) {
 }
 function seatRow(seat, id, does) {
   const box = make("div", "seat"), words = make("div"), line = make("p"), wrap = make("span", "model"), pick = make("select"), now = prefs.models[seat], best = prefs.defaults[seat];
-  const group = (label, list) => { const g = make("optgroup"); g.label = label; g.append(...list.map(m => new Option(m.replace(/^(claude|copilot):/, ""), m))); if (list.length) pick.append(g); };
+  const group = (label, list) => { const g = make("optgroup"); g.label = label; g.append(...list.map(m => new Option(m.replace(/^(shared|claude|copilot):/, ""), m))); if (list.length) pick.append(g); };
   if (providers.some(p => p.models.includes(best))) group("Recommended", [best]);
-  for (const p of providers) group(p.id === "local" ? p.name : `${p.name} (cloud)`, p.models.filter(m => m !== best));
+  for (const p of providers) group(["local", "shared"].includes(p.id) ? p.name : `${p.name} (cloud)`, p.models.filter(m => m !== best));
   if (![...pick.options].some(o => o.value === now)) pick.prepend(new Option(providers.length ? `${nice(now)} (not available)` : nice(now), now));
   pick.value = now; pick.dataset.seat = seat; pick.onchange = () => save({ models: { [seat]: pick.value } });
   pick.setAttribute("aria-label", `Model for the ${agentName(id)}, who ${does}`);
@@ -1389,8 +1415,8 @@ function linksPane() {
   return [mac.row, ...KEYS.map(([provider, name, label, about, link]) => {
     const p = providers.find(p => p.id === provider), from = prefs.keys[name], on = p && !p.problem;
     const { row, acts, p: words } = linkRow(label, on ? "ok" : from && p ? "bad" : "", !p ? "Checking" : on ? (p.models.length ? `Connected, ${p.models.length} models` : "Connected") : from ? p.problem : "Not connected", about + (from === "terminal" ? " Now using the key from your terminal. " : " "));
-    const a = make("a", "", "Get a key"); a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer"; words.append(a);
-    const open = make("button", from ? "quiet" : "go", replacing === name ? "Cancel" : from ? "Replace key" : "Connect"); open.onclick = () => { replacing = replacing === name ? "" : name; showSettings(); $("pane").querySelector("form input")?.focus(); };
+    const a = make("a", "", "Get a key"); a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer"; if (link) words.append(a);
+    const open = make("button", from ? "quiet" : "go", replacing === name ? "Cancel" : from ? (link ? "Replace key" : "Replace code") : "Connect"); open.onclick = () => { replacing = replacing === name ? "" : name; showSettings(); $("pane").querySelector("form input")?.focus(); };
     if (replacing === name) open.className = "quiet";
     acts.append(open);
     if (from === "saved") { const b = make("button", "quiet", "Disconnect"); b.onclick = () => save({ keys: { [name]: "" } }, true); acts.append(b); }
@@ -1410,8 +1436,8 @@ function limitsPane() {
 function showSettings() {
   for (const b of $("rail").querySelectorAll("button")) { const on = b.dataset.tab === tab; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; }
   [$("tabname").textContent, $("tababout").textContent] = TABS[tab];
-  const ready = providers.filter(p => p.id !== "tavily" && !p.problem).length;
-  $("linked").textContent = providers.length ? `${ready} of 3 model sources ready` : "Checking";
+  const sources = providers.filter(p => p.id !== "tavily"), ready = sources.filter(p => !p.problem).length;
+  $("linked").textContent = providers.length ? `${ready} of ${sources.length} model sources ready` : "Checking";
   $("pane").replaceChildren(...{ team: teamPane, links: linksPane, limits: limitsPane }[tab]());
 }
 $("rail").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; replacing = ""; refuse(); showSettings(); $("pane").scrollTop = 0; } };

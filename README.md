@@ -16,6 +16,24 @@ Research needs only a model. Coding tasks also need the sandbox:
     brew install colima docker
     colima start --profile agentteam --cpu 4 --memory 8 --disk 30 --mount "$HOME/.agentteam/runs:w"
 
+## Lend your models to others
+
+People without strong enough hardware can use the models on your Mac. Everything else, such as their runs, code and web
+searches, stays on their own computer.
+
+    agentteam share                                  # keep this running while others may use your models
+    agentteam keys add Sam --address https://...     # prints one code for Sam, only once
+    agentteam keys list
+    agentteam keys remove Sam                        # counts from Sam's next question
+
+Sam pastes the code in Settings, Connections, Shared models. The recommended team then runs on your Mac. The gate listens on this machine
+only (port 8770), so others need a private, encrypted way in, such as Tailscale. Never put Ollama itself on a network: it checks nobody.
+
+Your own runs go first, then one person at a time in order of arrival. Whoever waits sees their place in the queue and gets an
+alert when it is their turn. The turn passes on after a minute without a question, for example while someone reads a plan.
+`~/.config/agentteam/shared.log` says who used which model and how much, never what about. A key holder can ask the models
+anything, also without this app.
+
 ## Setup for working on this project
 
     brew install colima docker
