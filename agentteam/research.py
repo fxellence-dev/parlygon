@@ -31,6 +31,7 @@ PART = 8_000
 PERSONAL = re.compile(r"[\w.+-]+@[\w-]+\.\w+|\d(?:[ -]?\d){7,}")  # email, phone, card and account numbers
 TAG = re.compile(r"\[((?:[SC]\d+)(?:\s*,\s*[SC]\d+)*)\]")
 NUMBER = re.compile(r"(?<![\w.,])\d+(?:,\d{3})*(?:\.\d+)?")
+LINK = re.compile(r"!?\[([^\[\]]*)\]\([^()\s]*(?:\s\"[^\"]*\")?\)")  # Markdown: a reader sees only the words in the first brackets
 URL = re.compile(r"https?://[^\s)\]>|]+")
 FREE = re.compile(r"\(free\b|\bfree (?:entry|entrance|admission|access|views?)\b|\bfor free\b|\bfree of charge\b", re.IGNORECASE)
 OPEN_LABEL = re.compile(r"\bestimated?\b|\bnot verified\b", re.IGNORECASE)
@@ -161,8 +162,8 @@ def load_page(url: str) -> str:
 
 
 def plain(text: str) -> str:
-    """For comparing a quote with a page: spacing, quote marks and Markdown bold do not matter, every other character does."""
-    return " ".join(text.replace("**", "").translate(str.maketrans("“”‘’\u2013\u2014", "\"\"''--")).split())
+    """For comparing a quote with a page: spacing, quote marks, Markdown bold and link addresses do not matter, every other character does."""
+    return " ".join(LINK.sub(r"\1", text).replace("**", "").translate(str.maketrans("“”‘’\u2013\u2014", "\"\"''--")).split())
 
 
 def numbers(text: str) -> set[float]:

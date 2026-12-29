@@ -63,6 +63,13 @@ def test_bold_on_a_page_does_not_matter_for_a_quote(desk):
     assert desk.cite("P1", "Watch out for **pickpockets, metro theft") == "[S2]" and "*" not in desk.evidence()
 
 
+def test_a_link_on_a_page_does_not_matter_for_a_quote(desk):
+    desk.found["pages"][0]["text"] = "See the ([Old Abbey](https://example.org/a-99), €18 extra) and [the fort](https://example.org/f)."
+    assert desk.cite("P1", "See the (Old Abbey, €18 extra) and the fort.") == "[S1]"
+    with pytest.raises(Blocked):
+        desk.cite("P1", "See the Old Abbey for €99")
+
+
 def test_a_refused_quote_does_not_end_the_search(desk):
     wrong = {"page": "P1", "quote": "A day ticket for all trams is €1.25"}
     assert "The page says" in desk.call("cite", wrong)
