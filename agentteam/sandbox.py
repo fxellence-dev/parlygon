@@ -6,14 +6,28 @@ import subprocess
 import uuid
 from pathlib import Path
 
+from .settings import RUNS
 from .stacks import Stack
 
 ENV = {**os.environ, "DOCKER_CONTEXT": os.environ.get("AGENTTEAM_DOCKER_CONTEXT", "colima-agentteam")}
 TIMEOUT = 300
 
 
+def check_ready() -> None:
+    try:
+        ready = subprocess.run(["docker", "info"], env=ENV, capture_output=True, timeout=60, check=False).returncode == 0
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        ready = False
+    if not ready:  # with the mount, because without it Colima shows the VM the whole home folder
+        raise RuntimeError(
+            "Coding tasks run in a sandbox, and it is not running. Install it once with 'brew install colima docker', then start it"
+            f" with: colima start --profile agentteam --cpu 4 --memory 8 --disk 30 --mount '{RUNS}:w'"
+        )
+
+
 def build_image(repo: Path, stack: Stack) -> str:
     """Bake dependencies into an image. Call before any agent edit: this step has network access."""
+    check_ready()
     dockerfile = f"""FROM {stack.base_image}
 RUN useradd -m agent && mkdir -p /home/agent/work && chown agent /home/agent/work
 USER agent

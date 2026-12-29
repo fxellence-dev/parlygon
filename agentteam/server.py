@@ -16,15 +16,15 @@ from langgraph.types import Command
 from pydantic import BaseModel, Field
 
 from . import graph, pdf, research, settings, stacks, team
-from .cli import RUNS, has_commit, start, try_lock
+from .cli import has_commit, start, try_lock
 from .gateway import ROLE_TOOLS, SECRET, audit
 from .graph import Stopped
+from .settings import RUNS
 from .team import build
 
 PORT = 8765
-APP = Path(__file__).resolve().parents[1]
 # Only git repos directly inside this folder can be used from the app.
-REPOS = Path(os.environ.get("AGENTTEAM_REPOS", Path(__file__).resolve().parents[2])).resolve()
+REPOS = Path(os.environ.get("AGENTTEAM_REPOS", Path.cwd() if settings.installed() else settings.SOURCE.parent)).resolve()
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 
@@ -53,7 +53,7 @@ def projects() -> Path:
 def repos() -> dict[str, dict]:
     found, folder = {}, projects()
     for path in sorted(folder.iterdir()) if folder.is_dir() else []:
-        if path == APP:  # its own tests need Docker, so they cannot pass inside the sandbox
+        if path == settings.SOURCE:  # its own tests need Docker, so they cannot pass inside the sandbox
             continue
         if (path / ".git").exists() and path.resolve().parent == folder and has_commit(path):
             try:

@@ -3,7 +3,20 @@
 A local team of agents, using Ollama models only. It turns a coding task on a git repo into a tested branch, and any
 other task into a report whose every figure can be traced. Supported stacks: Python (pytest) and Java (Maven, JUnit).
 
-## Setup
+## Install
+
+For using it, on a Mac with Python 3.12 or newer and [uv](https://docs.astral.sh/uv/):
+
+    uv tool install agentteam-0.1.0-py3-none-any.whl     # the file made by: uv build --wheel
+    agentteam app
+
+Start it in the folder that holds your code projects, or choose that folder in Settings. Runs are kept in `~/.agentteam/runs`.
+Research needs only a model. Coding tasks also need the sandbox:
+
+    brew install colima docker
+    colima start --profile agentteam --cpu 4 --memory 8 --disk 30 --mount "$HOME/.agentteam/runs:w"
+
+## Setup for working on this project
 
     brew install colima docker
     for m in qwen3-coder:30b qwen3.5:27b gemma4:26b gpt-oss:20b; do ollama pull $m; done
@@ -21,7 +34,7 @@ The VM mounts only `.runs`. Do not start this profile without `--mount`: Colima 
     uv run agentteam resume <run id>
 
 The repo needs a commit and at least one passing test. You approve the plan, any new libraries, then the diff. The result is a
-branch `agentteam/<run id>`; your checkout is not touched. Every run is kept in `.runs/<run id>`, and every
+branch `agentteam/<run id>`; your checkout is not touched. Every run is kept in `.runs/<run id>` (`~/.agentteam/runs` if installed), and every
 model call, tool call and block is in the `audit` table of `.runs/<run id>/state.db`.
 
 Models run locally unless you pick a cloud model in Settings. Libraries come from the internet: existing ones at the start of a run, new ones only after

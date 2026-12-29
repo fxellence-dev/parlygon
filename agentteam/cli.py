@@ -10,9 +10,8 @@ from langgraph.types import Command
 
 from . import research
 from .graph import Stopped, git
+from .settings import RUNS
 from .team import build
-
-RUNS = Path(__file__).resolve().parent.parent / ".runs"  # the only folder the Colima VM can see
 
 
 def has_commit(repo: Path) -> bool:
@@ -61,7 +60,7 @@ def main() -> int:
     sub.add_parser("app", help="open the web app")
     args = parser.parse_args()
 
-    RUNS.mkdir(exist_ok=True)
+    RUNS.mkdir(parents=True, exist_ok=True)
     if args.command == "app":
         import uvicorn
 
@@ -105,7 +104,7 @@ def main() -> int:
             while result.get("__interrupt__"):
                 result = graph.invoke(Command(resume=ask(result["__interrupt__"][0].value)), config)
         except (EOFError, KeyboardInterrupt, Stopped) as e:
-            print(f"\n{e}\nPaused. Continue with: uv run agentteam resume {run_id}", file=sys.stderr)
+            print(f"\n{e}\nPaused. Continue in the app, or with: agentteam resume {run_id}", file=sys.stderr)
             return 130
     lock.close()
     print(result["status"])

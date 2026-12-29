@@ -9,6 +9,20 @@ from pathlib import Path
 # Outside the project: the sandbox VM can see .runs, and keys must never be near it.
 FILE = Path.home() / ".config" / "agentteam" / "settings.json"
 KEYS = {"tavily": "TAVILY_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "copilot": "COPILOT_GITHUB_TOKEN"}
+SOURCE = Path(__file__).resolve().parents[1]
+
+
+def installed(folder: Path = SOURCE) -> bool:
+    """Whether this is a copy from a package, not a checkout of the project."""
+    return not (folder / "pyproject.toml").is_file()
+
+
+def runs_folder(folder: Path = SOURCE) -> Path:
+    """An update replaces an installed package, so its runs are kept in the home folder."""
+    return Path.home() / ".agentteam" / "runs" if installed(folder) else folder / ".runs"
+
+
+RUNS = runs_folder()  # the only folder the Colima VM can see
 CLOUD_LIMIT = 500_000  # tokens per run
 MAX_NOTES = 10  # per agent
 changing = threading.Lock()
