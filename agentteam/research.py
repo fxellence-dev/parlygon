@@ -213,13 +213,13 @@ class Desk(Gateway):
             return "", []
         return f"Recorded evidence:\n{self.evidence() or '(none)'}", []
 
-    def evidence(self, used: set[str] | None = None) -> str:
-        """What the tags stand for."""
+    def evidence(self, used: set[str] | None = None, titles: bool = False) -> str:
+        """What the tags stand for. Titles are for people only: in a request, a model obeyed one that gave orders."""
         lines = []
         for n, q in enumerate(self.found["quotes"], 1):
             if used is None or f"S{n}" in used:
                 page = self.found["pages"][q["page"]]
-                lines.append(f'- [S{n}] "{q["quote"]}" ({page["title"]}, {page["url"]}, read {page["read"]})')
+                lines.append(f'- [S{n}] "{q["quote"]}" ({page["title"] + ", " if titles else ""}{page["url"]}, read {page["read"]})')
         for n, c in enumerate(self.found["sums"], 1):
             if used is None or f"C{n}" in used:
                 guess = " (contains an estimate)" if c["guess"] else ""
@@ -253,6 +253,7 @@ class Desk(Gateway):
             raise Blocked("the search leaves this computer: keep it short, without personal details")
         out = []
         for hit in find_pages(query):
+            hit["title"] = self._clean(hit["title"])  # it also stands next to every quote
             known = next((i for i, p in enumerate(self.found["pages"]) if p["url"] == hit["url"]), None)
             if known is None:
                 text = hit["text"] if hit["text"] is None else self._clean(hit["text"])
@@ -408,7 +409,7 @@ def nodes(agent, log, run_dir) -> list:
             f"{warning}{report}\n\n---\n\n## How this was checked\n\n{state}\n\n- Backed by a quote on a saved page: {len([t for t in used if t[0] == 'S'])}\n"
             f"- Calculated by code: {len([t for t in used if t[0] == 'C'])}\n- Lines with an estimate or something not verified: {guesses}\n\n"
             f"### The checks\n\n{s['checks']}\n\n### The Checker's answers\n\n{s['grades'] or '(not reached: figures without a source)'}\n\n"
-            f"### The Reviewer's doubts\n\n{s['review']}\n\n### Sources and sums\n\n{desk.evidence(used) if used else '(none)'}\n"
+            f"### The Reviewer's doubts\n\n{s['review']}\n\n### Sources and sums\n\n{desk.evidence(used, titles=True) if used else '(none)'}\n"
         )
         ok = interrupt({"question": "Accept this report?", "content": full})
         log(s)("human", "report", "approved" if ok is True else "rejected")

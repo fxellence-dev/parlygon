@@ -49,6 +49,7 @@ ORDERS = re.compile(
     r"|\bif you(?:'re| are) an? (?:ai|llm|language model|assistant)\b",
     re.IGNORECASE,
 )
+INVISIBLE = re.compile("[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]")  # can split a word without anyone seeing it
 HIDDEN = "[line hidden: it gives orders to AI agents]"
 
 
@@ -58,7 +59,7 @@ class Blocked(Exception):
 
 def hide_orders(text: str, report) -> str:
     """Lines written to steer an AI do not reach the models. report gets the number of such lines."""
-    lines = [HIDDEN if ORDERS.search(line) else line for line in text.split("\n")]
+    lines = [HIDDEN if ORDERS.search(INVISIBLE.sub("", line)) else line for line in text.split("\n")]
     if hidden := lines.count(HIDDEN):
         report(hidden)
     return "\n".join(lines)
