@@ -21,6 +21,7 @@ from typing import ClassVar
 from langchain_core.tools import tool
 from langgraph.types import interrupt
 
+from . import pictures
 from .gateway import SECRET, Blocked, Gateway, hide_orders
 from .settings import key, notes
 
@@ -34,6 +35,7 @@ URL = re.compile(r"https?://[^\s)\]>|]+")
 FREE = re.compile(r"\(free\b|\bfree (?:entry|entrance|admission|access|views?)\b|\bfor free\b|\bfree of charge\b", re.IGNORECASE)
 OPEN_LABEL = re.compile(r"\bestimated?\b|\bnot verified\b", re.IGNORECASE)
 PAUSE = 1.0  # seconds
+MAX_BYTES = 12_000_000
 POLITE = threading.Lock()
 WIKIS = ("en.wikivoyage.org", "en.wikipedia.org")
 
@@ -78,7 +80,8 @@ PROMPTS = {
     " all calls to calculate, without any other text: one for each sum, total or limit. Only then write the report. Put the tag it returns, such as [C1], on"
     " the line with the result. It also returns a tag for each part, such as a price for two people: a line that shows"
     " that part needs that tag. 3. Any other figure needs the word 'estimate' on its line. Never write a tag that is not"
-    " in the evidence and was not returned to you. Answer the task first, then give the details, short and concrete. If"
+    " in the evidence and was not returned to you. Start with a short title for"
+    " the whole report, as a '# ' heading. Answer the task first, then give the details, short and concrete. If"
     " the limits cannot be met, say so and offer the closest option. Say what could not be found, and that a price is"
     " from the page's date. Do not list the sources at the end, that is added for you.",
     "grading": "You check the finished report. You did not write it. Go through the checks one by one. For each write"
@@ -91,6 +94,11 @@ PROMPTS = {
     "reviewer": "You are the reviewer. Argue the opposite case: what would make this report wrong or a bad choice for the"
     " user? Look for one-sided picks, old facts, missing risks and conclusions the sources do not carry. Look something"
     " up only if you must. Reply with at most four short, concrete points, or exactly 'No problems found.'",
+    "pictures": "You choose what to illustrate in a finished report. Pick up to 8 concrete things that a photo helps the reader"
+    " to picture, such as sights, districts, dishes, animals or products, the most important first. Each must have"
+    " its own English Wikipedia article. Skip prices, general words, rivers, countries, and small hotels or restaurants. One per line,"
+    " nothing else: the name exactly as the report writes it | the exact title of the Wikipedia article. If a photo"
+    " would not help, reply exactly 'none'.",
 }
 
 
@@ -100,17 +108,20 @@ def start(task: str, runs: Path) -> dict:
     return {"run_id": run_id, "task": task, "kind": "research"}
 
 
-def fetch(url: str, body: dict | None = None, **headers) -> dict:
+def fetch(url: str, body: dict | None = None, raw: bool = False, **headers):
     data = json.dumps(body).encode() if body else None
     if data:
         headers["Content-Type"] = "application/json"
-    request = urllib.request.Request(url, data, {"User-Agent": "AgentTeam/0.1 (local research tool)", **headers})
+    request = urllib.request.Request(url, data, {"User-Agent": "LocalResearchTool/1.0", **headers})
     with POLITE:  # one request at a time, with a pause, or the sites refuse us
         for wait in (5, 15, None):
             time.sleep(PAUSE)
             try:
                 with urllib.request.urlopen(request, timeout=30) as reply:
-                    return json.load(reply)
+                    data = reply.read(MAX_BYTES + 1)
+                    if len(data) > MAX_BYTES:
+                        raise ValueError("the answer is too large")
+                    return data if raw else json.loads(data)
             except urllib.error.HTTPError as e:
                 if e.code != 429 or wait is None:
                     raise
@@ -413,7 +424,16 @@ def nodes(agent, log, run_dir) -> list:
         if not s["report"]:
             return {"status": "stopped: the researcher produced no report"}
         notes = agent(s, "reviewer", f"Task:\n{s['task']}\n\nReport:\n{s['report']}")
+        illustrate(s)
         return {"review": notes or "(the reviewer gave no answer)"}
+
+    def illustrate(s):
+        answer = agent(s, "reviewer", f"Report:\n{s['report']}", "pictures")
+        try:
+            found = pictures.collect(answer, s["report"], run_dir(s) / "pictures")
+            log(s)("system", "pictures", f"{len(found.get('pictures', []))} photos{', a map' if found.get('map') else ''}")
+        except (OSError, ValueError, KeyError) as e:  # a report without photos is still a good report
+            log(s)("system", "pictures", f"none: {e}")
 
     def approve_report(s):
         report, used = s["report"], used_tags(s["report"])

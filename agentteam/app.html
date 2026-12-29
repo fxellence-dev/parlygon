@@ -191,9 +191,20 @@ h1 { margin: 0; font-size: 30px; line-height: 1; }
 #reader::backdrop { background: #14242bb3; }
 #reader header { min-height: 0; padding: 14px 16px 14px 32px; gap: 10px; border-bottom: 2px solid var(--line); } #reader h2 { margin: 0 auto 0 0; font-size: 17px; }
 #reader header button { background: #dae6e8; }
-#page { overflow: auto; padding: 28px 32px 48px; font-size: 16.5px; line-height: 1.6; } #page > .md { max-width: 70ch; margin: 0 auto; }
-#page h3 { margin: 26px 0 8px; font-size: 1.25em; line-height: 1.25; } #page .md p, #page .md ul, #page .md ol { margin-bottom: 14px; } #page td, #page th { padding: 8px 12px; } #page th { background: #e8eff0; }
-#page .md > :first-child { margin-top: 0; } #page table { width: 100%; } #page .lines { font: 13px/1.55 var(--code); white-space: pre-wrap; overflow-wrap: anywhere; }
+.page { overflow: auto; padding: 28px 32px 48px; font-size: 16.5px; line-height: 1.6; } .page > .md { max-width: 70ch; margin: 0 auto; }
+.page h3 { margin: 26px 0 8px; font-size: 1.25em; line-height: 1.25; } .page .md p, .page .md ul, .page .md ol { margin-bottom: 14px; } .page td, .page th { padding: 8px 12px; } .page th { background: #e8eff0; }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 4px 0 20px; } .shots.one { grid-template-columns: 1fr; }
+.shots figure, .where { margin: 0; break-inside: avoid; } .shots img { display: block; width: 100%; height: 200px; object-fit: cover; border-radius: 14px; background: #dae6e8; } .shots.one img { height: 330px; }
+.page figcaption { margin-top: 6px; font-size: 14px; font-weight: 600; line-height: 1.3; } .page figcaption a { display: block; font-size: 11.5px; font-weight: 500; color: var(--soft); text-decoration: none; overflow-wrap: anywhere; } .page figcaption a:hover { text-decoration: underline; }
+.where { margin: 0 0 24px; } .map { position: relative; aspect-ratio: 3 / 2; border-radius: 14px; overflow: hidden; background: #dae6e8; } .map img { position: absolute; width: 33.4%; } .map b, .pins b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--red); color: #fff; font-size: 13px; line-height: 1; }
+.map b { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 3px #fff, 0 3px 8px #14242b66; } .pins { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0 !important; padding: 0 !important; } .page .pins li { display: flex !important; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; } .pins b { width: 21px; height: 21px; font-size: 11.5px; }
+#strip { display: flex; gap: 8px; margin: 2px 0 0; } #strip img { flex: 1; min-width: 0; height: 88px; object-fit: cover; border-radius: 10px; }
+/* the PDF: the same report on paper */
+.printing { display: block; height: auto; overflow: visible; background: #fff; font-size: 11pt; } .printing > :not(#paper) { display: none !important; }
+#paper { overflow: visible; padding: 0; font-size: 11pt; line-height: 1.5; } #paper > .md { max-width: none; } #paper :is(h3, .lead) { break-after: avoid; } #paper :is(tr, blockquote, .pins) { break-inside: avoid; } #paper .checked { break-before: page; } #paper .map { width: 80%; }
+#paper h3:first-child { font-size: 22pt; line-height: 1.15; letter-spacing: -.02em; margin-bottom: 14px; } #paper .shots { grid-template-columns: repeat(3, 1fr); } #paper .shots.one { grid-template-columns: 1fr; } #paper .shots.two { grid-template-columns: 1fr 1fr; } #paper .shots img { height: 150px; } #paper .shots.one img { height: 270px; }
+@media print { * { print-color-adjust: exact; } @page { size: A4; margin: 17mm 16mm 18mm; @bottom-right { content: counter(page) " / " counter(pages); font: 9pt "Avenir Next", sans-serif; color: #3f5860; } } }
+.page .md > :first-child { margin-top: 0; } .page table { width: 100%; } .page .lines { font: 13px/1.55 var(--code); white-space: pre-wrap; overflow-wrap: anywhere; }
 #source { position: relative; padding: 16px 56px 18px 32px; background: var(--ink); color: var(--paper); } #source p { margin: 0 0 6px; font-size: 15.5px; overflow-wrap: anywhere; max-height: 24vh; overflow: auto; } #source a { color: #a9c4ff; overflow-wrap: anywhere; }
 #source button { position: absolute; right: 14px; top: 12px; padding: 4px 12px; color: var(--ink); }
 .deciding #before { display: none; }
@@ -301,7 +312,7 @@ aside h2 { margin: 24px 20px 10px; font-size: 18px; }
   main { height: 100dvh; } aside { height: 70dvh; }
   header { flex-wrap: wrap; padding: 12px 16px 0; gap: 8px; min-height: 0; } h1 { font-size: 25px; } #mark svg { width: 30px; } #home { gap: 8px; } #motto { font-size: 11.5px; margin-top: 3px; } #fold { margin-left: auto; padding: 6px 12px; font-size: 13px; }
   #steps { order: 3; width: 100%; margin: 0; justify-content: space-between; } #steps li { width: auto; flex: 1; font-size: 11px; } #steps li i { width: 30px; height: 30px; } #steps li::before { top: 13px; }
-  #reader header { padding: 10px 12px 10px 18px; } #page { padding: 18px 18px 32px; }
+  #reader header { padding: 10px 12px 10px 18px; } .page { padding: 18px 18px 32px; }
   #stage { --size: clamp(48px, 13vw, 80px); } .agent b { font-size: 11px; } .back b { font-size: 9.5px; } .agent small { display: none; } #prop { scale: .7; }
   #stage:not(.scene) #talk { width: 94%; } .agent.seated.far b, .agent.seated.you b { padding: 1px 4px; font-size: 9.5px; } .agent.seated b { font-size: 9.5px; } #mine { order: 1; }
   #talk { width: 66%; } .scene #talk, .deciding #talk { width: 92%; top: 46%; z-index: 5; } #text { max-height: 24vh; }
@@ -340,6 +351,7 @@ aside h2 { margin: 24px 20px 10px; font-size: 18px; }
         <p id="now" hidden></p>
         <ul id="trail" aria-label="Steps so far" hidden></ul>
         <div id="text" tabindex="0"></div>
+        <div id="strip" aria-hidden="true" hidden></div>
         <button id="read" hidden></button>
         <div id="choice" hidden><button class="go" id="yes">Approve</button><button id="no">Reject and stop</button></div>
         </div>
@@ -361,7 +373,7 @@ aside h2 { margin: 24px 20px 10px; font-size: 18px; }
       <button id="stop" hidden>Stop</button>
       <button id="resume" hidden>Continue run</button>
       <button id="skip" hidden>Skip to live</button>
-      <a id="save" class="go" hidden download>Download report</a>
+      <button id="save" class="go" hidden>Download PDF</button>
       <button id="replay">Replay</button>
       <button class="go" id="new">New task</button>
     </div>
@@ -374,7 +386,7 @@ aside h2 { margin: 24px 20px 10px; font-size: 18px; }
 </aside>
 <dialog id="reader" aria-labelledby="title">
   <header><h2 id="title"></h2><button id="shut">Close</button></header>
-  <div id="page" tabindex="0"></div>
+  <div id="page" class="page" tabindex="0"></div>
   <div id="source" role="status" hidden><p></p><a target="_blank" rel="noopener noreferrer"></a><button aria-label="Close source">✕</button></div>
 </dialog>
 
@@ -699,7 +711,7 @@ function speak(id, text, { title, working = false } = {}) {
     $("before").hidden = !said; earlier = speaker;
     $("before").classList.toggle("right", pair?.[1] === earlier);
   }
-  speaker = id; hasFloor(id); $("wide").hidden = $("read").hidden = true; busy();
+  speaker = id; hasFloor(id); $("wide").hidden = $("read").hidden = $("strip").hidden = true; busy();
   const a = id !== "human" && CAST[id];
   $("bubble").style.setProperty("--c", a ? a.color : "var(--ink)"); $("bubble").style.setProperty("--on", a ? a.face : "#fff");
   $("who").textContent = title || CAST[id]?.name || "Team";
@@ -744,6 +756,7 @@ function describe(e) {
   if (e.event === "tests" && kind === "research") return d.startsWith("passed") ? "Every figure has a source, a sum or is marked as an estimate" : "Some figures have nothing to back them up";
   if (e.event === "tests") return d.startsWith("passed") ? "All tests pass" : "Tests fail";
   if (e.event === "prepare") return "Getting the project ready and running its existing tests";
+  if (e.event === "pictures") return d.startsWith("none") || d === "0 photos" ? "No photos for this report" : `Added ${d.replace(/^1 photos/, "1 photo").replace(", ", " and ")} to the report`;
   if (e.event === "apply") return `Saved to branch ${d}`;
   if (e.event === "told") return `Following your instructions: ${d.split("\n").join("; ")}`;
   if (e.event === "step_limit") return "Ran out of steps";
@@ -799,6 +812,7 @@ function outcome(id, said) {
   if (job === "referee") return verdict && /TEST/i.test(verdict[0]) ? "The test is wrong, not the code" : "The code is wrong, not the test";
   if (job === "fix_tests") return "The test is corrected";
   if (verdict) return /OK/i.test(verdict[2]) ? "I checked it, and it holds" : "This isn't right yet, so it goes back";
+  if (part === "pictures") return "I chose what to show";
   if (part === "researcher") return "The research is done";
   return { planner: turns.planner > 1 ? "Here is the improved plan" : "Here is my plan", challenger: none ? "No objections, the plan holds" : "I'm not convinced yet", librarian: "The library is added",
     tester: kind === "research" ? "Here is what the answer must pass" : "The tests are written", checker: "Here is what I found", coder: kind === "research" ? "The report is written" : "The code is written",
@@ -806,7 +820,7 @@ function outcome(id, said) {
 }
 const JUDGES = ["checker", "challenger", "reviewer"];
 const toolWork = tool => /^(write_file|edit_file)$/.test(tool) ? "write" : tool === "calculate" ? "count" : tool === "run_tests" ? "check" : "read";
-const turnText = (id, n) => (kind === "research" && !job && RESEARCH_TURN[id] || TURN[job || id])(n);
+const turnText = (id, n) => part === "pictures" ? ["Choosing photos that help you picture it", "Next: you accept or reject the report"] : (kind === "research" && !job && RESEARCH_TURN[id] || TURN[job || id])(n);
 let turns = {}, job = "", part = "", rested = false, live = null, liveMood = "";
 function card(doing = "", next = "") {
   $("doing").textContent = doing; $("doing").hidden = !doing;
@@ -968,10 +982,55 @@ let sources = {}, full = "";
 function readSources(text) {  // the list at the end of a report, written by our own code
   sources = Object.fromEntries([...text.matchAll(/^- \[([SC]\d+)\] (.*)$/gm)].map(m => [m[1], m[2]]));
 }
+let visuals = { pictures: [], map: null };
+async function loadVisuals(id) { try { return await api(`/api/runs/${id}/pictures`); } catch { return { pictures: [], map: null }; } }  // older server
+const mentions = (text, name) => name.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)?.every(w => text.toLowerCase().includes(w));
+const heading = b => b.tagName === "H3" || (b.tagName === "P" && b.children.length === 1 && b.firstElementChild.tagName === "STRONG" && b.textContent === b.firstElementChild.textContent);
+/* Photos go under the heading of the part that names them, the map before the part about the checks. */
+function illustrate(box, id, { pictures, map }) {
+  const src = file => `/api/runs/${id}/pictures/${file}`, parts = new Map(), blocks = [...box.children];
+  const end = blocks.findIndex(b => b.tagName === "H3" && b.textContent === "How this was checked"), body = end < 0 ? blocks : blocks.slice(0, end);
+  if (end >= 0) { blocks[end].classList.add("checked"); if (blocks[end - 1]?.tagName === "HR") blocks[end - 1].remove(); }
+  for (const p of pictures) {
+    const at = body.findIndex(b => b.tagName !== "BLOCKQUOTE" && !(b === body.find(heading)) && [b, ...b.querySelectorAll("li, tr")].some(x => (x.tagName === "P" || x.tagName === "LI" || x.tagName === "TR" || x.tagName === "H3") && mentions(x.textContent, p.name))); if (at < 0) continue;
+    const head = body.slice(0, at + 1).findLast(heading) || null;
+    parts.set(head, [...parts.get(head) || [], p]);
+  }
+  for (const [head, list] of parts) {
+    const row = make("div", `shots ${["", "one", "two"][list.length] || ""}`);
+    for (const p of list) {
+      const fig = make("figure"), img = make("img"), words = make("figcaption", "", p.name), credit = make("a", "", `Photo: ${p.credit}`);
+      img.src = src(p.file); img.alt = p.title; credit.href = p.source; credit.target = "_blank"; credit.rel = "noopener noreferrer"; words.append(credit); fig.append(img, words); row.append(fig);
+    }
+    if (head) { head.classList.add("lead"); head.after(row); } else box.prepend(row);
+  }
+  if (!map) return;
+  const where = make("figure", "where"), area = make("div", "map"), pins = make("ol", "pins"), words = make("figcaption"), credit = make("a", "", "Map: © OpenStreetMap contributors");
+  for (const t of map.tiles) { const img = make("img"); img.src = src(t.file); img.alt = ""; img.style.cssText = `left:${t.x}%;top:${t.y}%`; area.append(img); }
+  map.pins.forEach((p, i) => { const pin = make("b", "", i + 1), li = make("li"); pin.style.cssText = `left:${p.x}%;top:${p.y}%`; pin.title = p.name; area.append(pin); li.append(make("b", "", i + 1), p.name); pins.append(li); });
+  credit.href = "https://www.openstreetmap.org/copyright"; credit.target = "_blank"; credit.rel = "noopener noreferrer"; words.append(credit); where.append(area, pins, words);
+  const title = make("h3", "", "On the map"); if (end >= 0) blocks[end].before(title, where); else box.append(title, where);
+}
+async function printReport(id) {  // opened by the server's own browser to make the PDF
+  const paper = make("div", "page"), words = make("div", "md"); paper.id = "paper"; document.body.classList.add("printing"); document.body.append(paper); paper.append(words);
+  const text = await (await fetch(`/api/runs/${id}/report`)).text();
+  const title = /^# (.+)$/m.test(text) ? "" : (await api("/api/runs")).find(r => r.id === id)?.task.split(/[\n.]/)[0];
+  markdown(words, (title ? `# ${title}\n\n` : "") + text); illustrate(words, id, await loadVisuals(id)); document.title = words.querySelector("h3")?.textContent || "Report";
+}
+$("save").onclick = async () => {
+  const b = $("save"), id = run; b.disabled = true; b.textContent = "Making the PDF"; fail();
+  try {
+    const r = await fetch(`/api/runs/${id}/report.pdf`);
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "The PDF could not be made.");
+    const link = make("a"); link.href = URL.createObjectURL(await r.blob());
+    link.download = `${($("doing").textContent || "Report").replace(/[^\p{L}\p{N} ,.-]+/gu, " ").trim().slice(0, 80)}.pdf`; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  } catch (e) { fail(e.message); }
+  b.disabled = false; b.textContent = "Download PDF";
+};
 function openReader(title) {
   $("title").textContent = title; $("source").hidden = true;
   const at = full.search(/^diff --git/m), nodes = [];
-  if (at !== 0) { const words = make("div", "md"); markdown(words, at < 0 ? full : full.slice(0, at)); nodes.push(words); }
+  if (at !== 0) { const words = make("div", "md"); markdown(words, at < 0 ? full : full.slice(0, at)); if (full.includes("\n## How this was checked\n")) illustrate(words, run, visuals); nodes.push(words); }
   if (at >= 0) { const lines = make("div", "lines"); lines.append(...diffLines(full.slice(at))); nodes.push(lines); }
   $("page").replaceChildren(...nodes);
   if (!$("reader").open) $("reader").showModal();
@@ -1039,16 +1098,18 @@ function settle(s) {
     everyone(done ? "happy" : "sad"); if (done) { markSteps(6); if (s !== lastEnd) celebrate(); } lastEnd = s;
     $("status").textContent = done ? "Done" : "Stopped";
     speaker = null;
-    if (done && s.report) { speak(null, "", { title: "Your report is ready" }); showReport(s.report, s.result); $("save").hidden = false; $("save").href = `/api/runs/${run}/report`; }
+    if (done && s.report) { speak(null, "", { title: "Your report is ready" }); showReport(s.report, s.result); $("save").hidden = false; }
     else speak(null, done ? s.result.replace("done: branch", "Done. The change is on branch") : s.result[0].toUpperCase() + s.result.slice(1));
   }
 }
 function showReport(report, result) {
-  const body = report.split(/^## How this was checked/m)[0], title = body.match(/^#{1,3} (.+)$/m)?.[1];
+  const body = report.split(/^## How this was checked/m)[0], title = body.match(/^# (.+)$/m)?.[1] || past.find(e => e.event === "task")?.detail.split(/[\n.]/)[0];
   $("doing").textContent = title ? title.replace(/\*\*|`/g, "") : "Here is what we found"; $("doing").hidden = false;
   $("now").textContent = /not all checks/.test(result) ? "Not all checks passed. Read what is still wrong before you rely on it." : "All checks passed."; $("now").hidden = false;
   showGist(body.replace(/^>.*$/gm, ""), "Read the report", "Your report");
   $("read").onclick = () => { full = report; readSources(report); openReader("Your report"); };
+  $("text").querySelector(".rest")?.remove(); if (visuals.pictures.length) $("text").replaceChildren();  // the photos take that place
+  $("strip").replaceChildren(...visuals.pictures.slice(0, 4).map(p => { const img = make("img"); img.src = `/api/runs/${run}/pictures/${p.file}`; img.alt = ""; return img; })); $("strip").hidden = !visuals.pictures.length;
 }
 function diffLines(text) {
   return text.split("\n").map(line => make("div", /^(diff|index|@@|\+\+\+|---|new file)/.test(line) ? "meta" : line[0] === "+" ? "add" : line[0] === "-" ? "del" : "", line || " "));
@@ -1105,7 +1166,7 @@ function open(id) {
   });
   source.addEventListener("events", m => { const rows = JSON.parse(m.data); past.push(...rows); rows.forEach(record); enqueue(rows); });
   source.addEventListener("live", m => { live = JSON.parse(m.data); renderLive(); });
-  source.addEventListener("state", m => { state = JSON.parse(m.data); fail(); loadRuns().catch(e => fail(e.message)); enqueue([{ state }]); });
+  source.addEventListener("state", async m => { state = JSON.parse(m.data); fail(); if (kind === "research" && ["waiting", "finished"].includes(state.status)) { const now = state, got = await loadVisuals(id); if (run !== id || state !== now) return; visuals = got; } loadRuns().catch(e => fail(e.message)); enqueue([{ state }]); });
   source.onerror = () => { if (source.readyState === 2) fail("This run could not be opened."); else fail("Connection lost, trying again. Is the server still running?"); };
 }
 function home() {
@@ -1117,7 +1178,7 @@ function home() {
   $("stage").classList.remove("deciding"); $("choice").hidden = $("before").hidden = $("bar").hidden = $("resume").hidden = $("stop").hidden = true; $("form").hidden = false;
   Object.keys(CAST).forEach(id => { mood(id, "", "smile"); CAST[id].el.classList.remove("active"); });
   markSteps(-1); showRuns();
-  busy(); $("read").hidden = true; CAST.human.el.classList.remove("asks"); CAST.human.label.textContent = "";
+  busy(); $("read").hidden = $("strip").hidden = true; visuals = { pictures: [], map: null }; CAST.human.el.classList.remove("asks"); CAST.human.label.textContent = "";
   $("text").className = ""; $("who").textContent = "The team is ready"; $("doing").textContent = "What shall we work on?"; $("doing").hidden = false; $("text").textContent = "Give us a task below, or click one of us to give instructions.";
   $("steps").hidden = true; $("reader").close(); loadNotes();
   clearLog(make("li", "none", "The conversation shows up here once the team starts."));
@@ -1350,7 +1411,8 @@ async function loadRepos() {
 }
 
 (async () => {
-  const wanted = location.hash.slice(1);
+  const wanted = location.hash.slice(1), paper = new URLSearchParams(location.search).get("print");
+  if (paper) return printReport(paper);
   home(); gaze();
   try {
     await loadRepos();

@@ -15,7 +15,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
-from . import graph, research, settings, stacks, team
+from . import graph, pdf, research, settings, stacks, team
 from .cli import RUNS, has_commit, start, try_lock
 from .gateway import ROLE_TOOLS, SECRET, audit
 from .graph import Stopped
@@ -290,6 +290,34 @@ def report(run_id: str):
     if not file.is_file():
         raise HTTPException(404, "no report yet")
     return FileResponse(file, media_type="text/markdown", filename=f"report-{run_id}.md")
+
+
+@app.get("/api/runs/{run_id}/pictures")
+def pictures(run_id: str):
+    file = find_run(run_id) / "pictures/pictures.json"
+    return json.loads(file.read_text()) if file.is_file() else {"pictures": [], "map": None}
+
+
+@app.get("/api/runs/{run_id}/pictures/{name}")
+def picture(run_id: str, name: str):
+    file = find_run(run_id) / "pictures" / name
+    if not re.fullmatch(r"(photo|map)\d+\.(jpg|png)", name) or not file.is_file():
+        raise HTTPException(404, "no such picture")
+    return FileResponse(file, headers={"X-Content-Type-Options": "nosniff"})
+
+
+@app.get("/api/runs/{run_id}/report.pdf")
+def report_pdf(run_id: str):
+    run_dir = find_run(run_id)
+    if not (run_dir / "report.md").is_file():
+        raise HTTPException(404, "no report yet")
+    if not pdf.browser():
+        raise HTTPException(501, "Making a PDF needs Chrome, Edge, Chromium or Brave on this computer.")
+    try:
+        pdf.save(f"http://127.0.0.1:{PORT}/?print={run_id}", run_dir / "report.pdf")
+    except (OSError, subprocess.SubprocessError) as e:
+        raise HTTPException(500, "The PDF could not be made. Please try again.") from e
+    return FileResponse(run_dir / "report.pdf", media_type="application/pdf")
 
 
 @app.post("/api/runs/{run_id}/stop")

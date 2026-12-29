@@ -133,6 +133,18 @@ def test_a_task_without_a_repo(client, monkeypatch):
     assert client.get(f"/api/runs/{run_id}/report").status_code == 404
 
 
+def test_report_files(client, monkeypatch):
+    run_dir = server.RUNS / "0123abcd"
+    (run_dir / "pictures").mkdir(parents=True)
+    (run_dir / "pictures/photo0.jpg").write_bytes(b"x")
+    get = lambda path: client.get(f"/api/runs/0123abcd/{path}").status_code
+    assert client.get("/api/runs/0123abcd/pictures").json() == {"pictures": [], "map": None}
+    assert (get("pictures/photo0.jpg"), get("pictures/pictures.json"), get("report.pdf")) == (200, 404, 404)
+    (run_dir / "report.md").write_text("# Hi")
+    monkeypatch.setattr(server.pdf, "browser", lambda: None)
+    assert get("report.pdf") == 501
+
+
 def test_settings_keep_keys_to_themselves(client, monkeypatch):
     offer = [{"id": "local", "name": "On this Mac", "models": ["small:1b"], "problem": ""}]
     monkeypatch.setattr(team, "available", lambda: offer)
