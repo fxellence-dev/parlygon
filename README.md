@@ -93,4 +93,4 @@ Open a new Terminal window, run `agentteam app`, and go to **http://127.0.0.1:87
 > safety questions.
 
 <p align="center"><sub>The app is called Parlygon; its command and package are called <code>agentteam</code>.<br>
-Built with <a href="https://github.com/langchain-ai/langgraph">LangGraph</a>, FastAPI, Ollama and SQLite.</sub></p>
+Built with <a href="https://github.com/langchain-ai/langgraph">LangGraph</a>, FastAPI, Ollama and SQLite. Free to use under the <a href="LICENSE">MIT licence</a>; the photos in the demo have <a href="docs/use.md#photo-credits">their own</a>.</sub></p>
