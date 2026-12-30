@@ -1,5 +1,12 @@
 <p align="center"><img src="docs/banner.png" alt="Parlygon. They argue. You decide." width="100%"></p>
 
+<p align="center">
+  <a href="https://github.com/fxellence-dev/parlygon/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/fxellence-dev/parlygon/ci.yml?branch=main&amp;label=build%20and%20tests" alt="Build and tests"></a>
+  <a href="https://github.com/fxellence-dev/parlygon/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/fxellence-dev/parlygon/release.yml?label=release%20build" alt="Release build"></a>
+  <a href="https://github.com/fxellence-dev/parlygon/releases/latest"><img src="https://img.shields.io/github/v/release/fxellence-dev/parlygon?label=latest%20release" alt="Latest release"></a>
+  <a href="https://github.com/fxellence-dev/parlygon/releases"><img src="https://img.shields.io/github/release-date/fxellence-dev/parlygon?label=released" alt="Release date"></a>
+</p>
+
 **Parlygon is a team of AI agents that runs on your own computer.** Give it a question or a coding task. One agent makes a plan, another
 attacks it, others do the work and check it, and nothing is finished until you approve it. It uses free local models by default, so there
 is no subscription and no cost per question.
