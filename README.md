@@ -139,7 +139,7 @@ brew install uv git
 | Choice | Best for | What to do |
 |---|---|---|
 | **A. This computer** | A computer with enough memory. Free, and private. | Step 2A |
-| **B. Someone else's computer** | You got a code from a person who shares their models. Free. | Skip to step 3 |
+| **B. Someone else's computer** | You got a code from a person who shares their models. Free. | [Step 2B](#step-2b-shared-models-through-tailscale) |
 | **C. A cloud model** | No strong computer, no code. Claude is billed per use; Copilot uses your plan. | Skip to step 3 |
 
 #### Step 2A: Local models
@@ -190,6 +190,34 @@ for all, the agents are more likely to miss each other's mistakes.
 
 **Check:** no agent in Settings says its model is *not available*.
 
+#### Step 2B: Shared models, through Tailscale
+
+Only for choice B. Your laptop reaches the other computer through [Tailscale](https://tailscale.com/), a free private network. **You need only the
+Tailscale app and an account.** Nothing has to be opened in your router or firewall.
+
+1. 👤 Install Tailscale from [tailscale.com/download](https://tailscale.com/download). On Windows, install it in Windows itself, not inside WSL2.
+   On Linux: `curl -fsSL https://tailscale.com/install.sh | sh`, then `sudo tailscale up`.
+2. 👤 Sign in with an account that has two-step sign-in switched on, such as Google, Microsoft, Apple or GitHub.
+3. 👤 Open the invitation link from the person who shares their models, and accept it. If the laptop uses the **same** Tailscale account as that
+   computer, there is no invitation: skip this.
+4. 👤 **Close your laptop to incoming connections.** Parlygon only needs outgoing ones.
+   - Mac: Tailscale icon in the menu bar → **Settings** → untick **Allow incoming connections**.
+   - Windows: right-click the Tailscale icon near the clock → untick **Allow incoming connections**.
+   - Linux: `sudo tailscale set --shields-up`
+
+   Skip this only if you use Tailscale to reach this laptop from your other devices.
+
+You don't need Funnel, Serve, an exit node, subnet routes or Tailscale SSH: leave them off. The code from the other person goes into the app in
+[step 5](#step-5-connect-keys).
+
+**Check:** open the address from your code, up to but not including the `#`, with `/models` at the end, such as
+`https://my-mac.example.ts.net/models`. It should say `This key is not accepted`. That is right: you reached the computer, and it refuses anyone
+without a key. An assistant asks the user for this address only, never for the whole code.
+
+**Is my laptop now on the internet?** No. Tailscale gives it a private address that only devices you allow can use. Accepting an invitation
+does not let the other computer connect to yours. To cut the connection at any time, switch Tailscale off; Parlygon then works with your other
+models.
+
 ### Step 3: The app
 
 ```sh
@@ -228,7 +256,7 @@ nohup agentteam app > ~/.agentteam/app.log 2>&1 &
 
 | Connection | Needed? | Where it comes from |
 |---|---|---|
-| **Shared models** | Only for choice B | The person who shares their models sends one code. Paste **all of it**, from `https://` to the end. If that computer is on Tailscale, first install [Tailscale](https://tailscale.com/download) and accept their invitation. |
+| **Shared models** | Only for choice B | The person who shares their models sends one code. Paste **all of it**, from `https://` to the end. First do [step 2B](#step-2b-shared-models-through-tailscale). |
 | **Tavily web search** | Strongly advised for research | Make a key at [app.tavily.com](https://app.tavily.com/). Without it the team only looks in Wikipedia and Wikivoyage, so it won't find things like shop prices or news. |
 | **Claude** | Only for choice C | An API key from the [Claude Console](https://platform.claude.com/). It is billed per use, apart from a Claude subscription. |
 | **GitHub Copilot** | Only for choice C | A [fine-grained token](https://github.com/settings/personal-access-tokens/new) with the *Copilot Requests* permission. |
@@ -408,10 +436,21 @@ agentteam share
    agentteam keys add Sam --address https://my-mac.example.ts.net
    ```
 
-3. They install Parlygon with choice B, and paste the whole code in **Settings → Connections → Shared models**.
+3. They install Parlygon with choice B ([step 2B](#step-2b-shared-models-through-tailscale) is their Tailscale part), and paste the whole code in **Settings → Connections → Shared models**.
 
 **Check:** `https://my-mac.example.ts.net/models` in a browser says `This key is not accepted`. That is right: it answers, and it refuses people
 without a key.
+
+**Keep it off the internet:**
+
+- **Check that it is private:** `tailscale serve status` must say `(tailnet only)` next to your address. If it says `Funnel on`, it is public: run
+  `tailscale funnel reset`, then `tailscale serve --bg 8770` again.
+- **Don't open a port** for Parlygon or Ollama in your router. Tailscale doesn't need it.
+- **Protect your Tailscale account** with two-step sign-in at Google, Microsoft, Apple or GitHub. Whoever gets into it gets into your network.
+- **Keep the access rule** from step 3 of the setup. Without it, guests can try every service on your Mac, not only this one.
+- **Look at the [Machines page](https://login.tailscale.com/admin/machines) now and then.** Remove devices you don't know or no longer use.
+- **When someone leaves**, remove their key *and* stop sharing the Mac with them on the Machines page. If a laptop is lost, remove its key at once.
+- **To stop sharing completely:** close `agentteam share`, and run `tailscale serve reset`. This also removes anything else you publish with Tailscale Serve.
 
 `agentteam keys list` shows who has a key. `agentteam keys remove Sam` ends Sam's access from the next question.
 `~/.config/agentteam/shared.log` shows who used which model and how much, but never what they asked. Someone with a key can ask the models
