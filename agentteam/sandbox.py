@@ -21,7 +21,7 @@ def check_ready() -> None:
     if not ready:  # with the mount, because without it Colima shows the VM the whole home folder
         raise RuntimeError(
             "Coding tasks run in a sandbox, and it is not running. Install it once with 'brew install colima docker', then start it"
-            f" with: colima start --profile agentteam --activate=false --cpu 4 --memory 8 --disk 30 --mount '{RUNS}:w'. On Linux and WSL2, see step 6 of the README."
+            f" with: colima start --profile agentteam --activate=false --cpu 4 --memory 8 --disk 30 --mount '{RUNS}:w'. On Linux and WSL2, see step 6 of docs/install.md."
         )
 
 
