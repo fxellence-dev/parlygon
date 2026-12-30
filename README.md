@@ -19,8 +19,8 @@
   <a href="docs/develop.md">Develop</a>
 </p>
 
-<p align="center"><img src="docs/demo.gif" alt="A real run, sped up: the Planner and the Doubter argue about a trip to Lisbon, the Fact Checker sends work back, and the finished report appears" width="82%"></p>
-<p align="center"><sub>A real run, shortened: planning three days in Lisbon with local models. <a href="docs/use.md#photo-credits">Photo credits</a></sub></p>
+<p align="center"><img src="docs/walkthrough.gif" alt="A real run from start to finish: a trip to Lisbon is typed in, the agents argue about the plan, you approve it, a wrong quote and an unproven figure are refused, and the finished report opens with photos and a map. A bar shows which local model is working." width="100%"></p>
+<p align="center"><sub>A real run from start to finish, shortened from 9½ minutes. All the AI runs on one Mac with 64 GB. <a href="docs/use.md#photo-credits">Photo credits</a></sub></p>
 
 ## One answer is easy. A checked answer is better.
 

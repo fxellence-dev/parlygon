@@ -78,4 +78,6 @@ In **Settings → Limits** you set how many cloud tokens one run may use, 500,00
 
 Photos in the picture above and in the moving demo: <a href="https://commons.wikimedia.org/wiki/File:Castelo_Sao_Jorge_Lisboa_1.JPG">São Jorge Castle</a>, unknown author, CC BY-SA 2.0 ·
 <a href="https://commons.wikimedia.org/wiki/File:1502_legte_K%C3%B6nig_Manuel_I._den_Grundstein_f%C3%BCr_das_Hieronymus_Kloster_in_Lissabon._06.jpg">Jerónimos Monastery</a>, Holger Uwe Schmitt, CC BY-SA 4.0 ·
-<a href="https://commons.wikimedia.org/wiki/File:Torre_Bel%C3%A9m_April_2009-4a.jpg">Belém Tower</a>, Alvesgaspar, CC BY-SA 3.0
+<a href="https://commons.wikimedia.org/wiki/File:Torre_Bel%C3%A9m_April_2009-4a.jpg">Belém Tower</a>, Alvesgaspar, CC BY-SA 3.0 ·
+<a href="https://commons.wikimedia.org/wiki/File:Convento_da_Madre_de_Deus_-_Lisboa_-_Portugal_(46913633574).jpg">National Tile Museum</a>, Vitor Oliveira, CC BY-SA 2.0 ·
+<a href="https://commons.wikimedia.org/wiki/File:Lisbon_alfalma.jpg">Alfama</a>, Arne Müseler, CC BY-SA 3.0 de · Map: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors

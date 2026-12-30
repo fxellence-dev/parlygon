@@ -821,7 +821,7 @@ const RESEARCH_TURN = {
   challenger: () => ["Looking for what we missed or got wrong", "Next: the Planner answers"],
   tester: n => [n > 1 ? "Correcting the checklist" : "Turning your wishes into a checklist", "Next: the Fact Checker goes over the list"],
   checker: () => ["Checking the others' work against your task", "Next: it is accepted, or goes back with reasons"],
-  coder: n => [n > 1 ? "Correcting what didn't pass" : "Looking things up and writing the report", "Next: the app traces every figure, then the Fact Checker goes through the checklist"],
+  coder: n => [part === "researcher" ? "Looking things up" : part === "writer" && n < 3 ? "Writing the report" : n > 1 ? "Correcting what didn't pass" : "Looking things up and writing the report", "Next: the app traces every figure, then the Fact Checker goes through the checklist"],
   reviewer: () => ["Arguing the opposite case", "Next: you accept or reject the report"],
 };
 /* What a finished turn came to, in one line. */
